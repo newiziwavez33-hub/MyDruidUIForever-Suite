@@ -7,6 +7,7 @@
 ## OptionalDeps: MyDruidUIForever
 ## SavedVariables: MyDruidMapForeverDB
 
+SuiteThemes.lua
 Theme.lua
 Core.lua
 MinimapSkin.lua

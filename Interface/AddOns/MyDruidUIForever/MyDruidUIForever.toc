@@ -7,7 +7,9 @@
 ## OptionalDeps: MyDruidMacroForever, MyBuffsForever, MyDeathNoteForever, MyDruidQuestForever, MyDruidBattleTextForever, MyDruidMapForever, MyDruidChatForever, lookHerbal
 ## SavedVariables: MyDruidUIForeverDB
 
+SuiteThemes.lua
 Theme.lua
 Core.lua
 UI.lua
+Layout.lua
 Minimap.lua

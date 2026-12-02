@@ -65,6 +65,87 @@ Theme.VARIANTS = {
     },
 }
 
+--===========================================================================
+-- Единый движок тем MY Forever (SuiteThemes.lua) — 9 общих тем сборки
+--===========================================================================
+local ST = MDU.SuiteThemes
+local SUITE_ORDER, SUITE_THEMES = {}, {}
+if ST then
+    SUITE_ORDER = ST.ORDER
+    for _, tid in ipairs(ST.ORDER) do
+        local th = ST.THEMES[tid]
+        if th then SUITE_THEMES[tid] = th end
+    end
+end
+MDU.SUITE_ORDER = SUITE_ORDER
+MDU.SUITE_THEMES = SUITE_THEMES
+
+local function lerp(a, b, k) return a + (b - a) * k end
+local function darken(c, k)
+    return { c[1] * k, c[2] * k, c[3] * k, c[4] or 1 }
+end
+local function lighten(c, k)
+    return { lerp(c[1], 1, k), lerp(c[2], 1, k), lerp(c[3], 1, k), c[4] or 1 }
+end
+
+-- Перекраска палитры и вариантов кнопок под общую тему
+function Theme.ApplySuiteTheme(themeId)
+    local t = ST and ST.Get(themeId or "obsidian") or ST.THEMES.obsidian
+    if not t then return nil end
+    local p = Theme.PALETTE
+    p.bgWindow = { t.wall[1], t.wall[2], t.wall[3], 1.00 }
+    p.bgWell   = { t.well[1], t.well[2], t.well[3], 0.98 }
+    p.bgTile   = { t.tile[1], t.tile[2], t.tile[3], 0.96 }
+    p.border   = { t.border[1], t.border[2], t.border[3], t.border[4] or 0.18 }
+    p.amber    = { t.edge[1], t.edge[2], t.edge[3], 1.00 }
+    p.accent   = { t.accent[1], t.accent[2], t.accent[3], 1.00 }
+    p.textMain = { t.text[1], t.text[2], t.text[3], 1.00 }
+    p.textDim  = { t.textDim[1], t.textDim[2], t.textDim[3], t.textDim[4] or 0.64 }
+    p.emerald  = { 0.220, 0.780, 0.480, 1.00 }
+    p.crimson  = { 0.788, 0.298, 0.341, 1.00 }
+
+    local v = Theme.VARIANTS
+    if v.slate then
+        v.slate.bg   = { t.tile[1], t.tile[2], t.tile[3], 0.95 }
+        v.slate.bdr  = { t.border[1], t.border[2], t.border[3], math.max(0.22, t.border[4] or 0.22) }
+        v.slate.hBg  = { lighten(t.tile, 0.16)[1], lighten(t.tile, 0.16)[2], lighten(t.tile, 0.16)[3], 0.99 }
+        v.slate.hBdr = { lighten(t.border, 0.45)[1], lighten(t.border, 0.45)[2], lighten(t.border, 0.45)[3], 0.62 }
+        v.slate.txt  = { t.text[1], t.text[2], t.text[3], 0.96 }
+    end
+    if v.amber then
+        local h = lighten(t.edge, 0.22)
+        v.amber.bg   = { t.edge[1], t.edge[2], t.edge[3], 1 }
+        v.amber.bdr  = { h[1], h[2], h[3], 1 }
+        v.amber.hBg  = { h[1], h[2], h[3], 1 }
+        v.amber.hBdr = { lighten(t.edge, 0.45)[1], lighten(t.edge, 0.45)[2], lighten(t.edge, 0.45)[3], 1 }
+        v.amber.txt  = { 0.055, 0.045, 0.035, 1 }
+    end
+    if v.bronze then
+        local d = darken(t.wall, 0.72)
+        v.bronze.bg   = { d[1], d[2], d[3], 0.96 }
+        v.bronze.bdr  = { t.edge[1], t.edge[2], t.edge[3], 0.62 }
+        v.bronze.hBg  = { t.wall[1], t.wall[2], t.wall[3], 0.99 }
+        v.bronze.hBdr = { lighten(t.edge, 0.22)[1], lighten(t.edge, 0.22)[2], lighten(t.edge, 0.22)[3], 0.92 }
+        v.bronze.txt  = { t.text[1], t.text[2], t.text[3], 1 }
+    end
+
+    Theme.activeTheme = t
+    Theme.activeThemeId = t.id
+    return t
+end
+Theme.ApplySuiteTheme("feral_cat")
+
+function MDU.GetSuiteTheme()
+    local id = MDU.db and MDU.db.suiteTheme
+    local t = MDU.SuiteThemes and MDU.SuiteThemes.Get(id or "feral_cat")
+    return t or Theme.activeTheme
+end
+
+function MDU.ThemeNameFor(id)
+    local t = MDU.SuiteThemes and MDU.SuiteThemes.Get(id)
+    return (t and t.name) or tostring(id or "Forever")
+end
+
 function Theme.ApplyFont(fs, weight, size, flags)
     if not fs or not fs.SetFont then return end
     local path = (weight == "bold") and MDU.MEDIA.fontBold or MDU.MEDIA.fontMed
@@ -95,6 +176,7 @@ end
 function Theme.ApplyGlassSkin(frame, cropRightOnly)
     if not frame then return end
     local p = Theme.PALETTE
+    Theme.RegisterGlass(frame)
     Theme.ApplyBackdrop(frame, p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 1.00, p.border[1], p.border[2], p.border[3], 0.24, 1)
     if frame.SetToplevel then pcall(frame.SetToplevel, frame, true) end
     if frame.HookScript and not frame._mduRaiseHooked then
@@ -112,10 +194,10 @@ function Theme.ApplyGlassSkin(frame, cropRightOnly)
         solid:SetPoint("TOPLEFT", 1, -1)
         solid:SetPoint("BOTTOMRIGHT", -1, 1)
         if solid.SetColorTexture then
-            solid:SetColorTexture(0.042, 0.054, 0.082, 1.00)
+            solid:SetColorTexture(p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 1)
         else
             solid:SetTexture(TEX_WHITE)
-            if solid.SetVertexColor then solid:SetVertexColor(0.042, 0.054, 0.082, 1.00) end
+            if solid.SetVertexColor then solid:SetVertexColor(p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 1) end
         end
         frame._mduSolidUnderlay = solid
 
@@ -128,6 +210,32 @@ function Theme.ApplyGlassSkin(frame, cropRightOnly)
             bg:SetTexCoord(0, 1, 0, 1)
         end
         frame._mduBgTex = bg
+    end
+end
+
+--===========================================================================
+-- Живая перекраска окон при смене темы
+--===========================================================================
+local GLASS = setmetatable({}, { __mode = "k" })
+Theme.GLASS = GLASS
+
+function Theme.RegisterGlass(frame)
+    if frame then GLASS[frame] = true end
+end
+
+function Theme.RepaintAll()
+    local p = Theme.PALETTE
+    for f in pairs(GLASS) do
+        if f and f.SetBackdropColor then
+            pcall(f.SetBackdropColor, f, p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 1)
+            if f.SetBackdropBorderColor then
+                pcall(f.SetBackdropBorderColor, f, p.border[1], p.border[2], p.border[3], p.border[4] or 0.24)
+            end
+            if f._mduSolidUnderlay and f._mduSolidUnderlay.SetColorTexture then
+                pcall(f._mduSolidUnderlay.SetColorTexture, f._mduSolidUnderlay,
+                    p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 1)
+            end
+        end
     end
 end
 

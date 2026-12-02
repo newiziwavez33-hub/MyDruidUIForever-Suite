@@ -5,6 +5,7 @@ local currentTab = "ADDONS"
 local tabButtons = {}
 local tabPages = {}
 local addonRows = {}
+local LayoutLayoutPage
 
 local function CreateLabel(parent, text, size, color, weight)
     local fs = parent:CreateFontString(nil, "OVERLAY")
@@ -269,6 +270,7 @@ local function LayoutMainWindow(f)
         local availW = math.max(300, w - sbW - 32)
         if tabPages["ADDONS"] then LayoutAddonsPage(tabPages["ADDONS"], availW) end
         if tabPages["SUITE"] then LayoutSuitePage(tabPages["SUITE"], availW) end
+        if tabPages["LAYOUT"] then LayoutLayoutPage(tabPages["LAYOUT"], availW) end
     end
 end
 MDU.LayoutMainWindow = LayoutMainWindow
@@ -372,17 +374,25 @@ local function BuildSuitePage(page)
     sec1:SetJustifyH("LEFT")
     page._sec1 = sec1
 
-    local themes = {
-        { id = "feral_cat",       label = "Когтистый Хищник",  swatch = { 0.86, 0.65, 0.50 } },
-        { id = "obsidian",        label = "Obsidian Amber",    swatch = { 0.96, 0.82, 0.56 } },
-        { id = "emerald_dream",   label = "Изумрудный Сон",    swatch = { 0.24, 0.82, 0.54 } },
-        { id = "moon_guardian",   label = "Страж Луны",        swatch = { 0.46, 0.68, 0.98 } },
-        { id = "nordrassil_bark", label = "Древо Нордрассил",  swatch = { 0.88, 0.62, 0.18 } },
-        { id = "sunwalker_grove", label = "Солнечная Роща",    swatch = { 0.98, 0.76, 0.24 } },
-        { id = "frostmourne_ice", label = "Ледяная Корона",    swatch = { 0.28, 0.76, 0.98 } },
-        { id = "blood_elf_ruby",  label = "Кровь Син'дорай",   swatch = { 0.86, 0.14, 0.24 } },
-        { id = "fel_legion",      label = "Скверна Легиона",   swatch = { 0.36, 0.96, 0.18 } },
-    }
+    -- 9 общих тем сборки берём из единого движка SuiteThemes
+    local themes = {}
+    if MDU.SuiteThemes then
+        for _, th in ipairs(MDU.SuiteThemes.List()) do
+            themes[#themes + 1] = {
+                id = th.id,
+                label = th.name,
+                desc = th.desc,
+                swatch = { th.edge[1], th.edge[2], th.edge[3] },
+                accent = { th.accent[1], th.accent[2], th.accent[3] },
+                wall = { th.wall[1], th.wall[2], th.wall[3] },
+            }
+        end
+    end
+    if #themes == 0 then
+        themes = {
+            { id = "obsidian", label = "Obsidian Amber", swatch = { 0.86, 0.66, 0.50 } },
+        }
+    end
     page._themeBtns = {}
     for _, th in ipairs(themes) do
         local btn = Theme.CreatePillBtn(child, {
@@ -390,14 +400,29 @@ local function BuildSuitePage(page)
         }, function()
             MDU.ApplySuiteTheme(th.id)
         end)
-        local sw = btn:CreateTexture(nil, "OVERLAY")
-        sw:SetSize(4, 18)
-        sw:SetPoint("LEFT", btn, "LEFT", 4, 0)
-        sw:SetTexture(Theme.TEX_WHITE)
-        sw:SetVertexColor(th.swatch[1], th.swatch[2], th.swatch[3], 1)
+        -- трёхцветный чип темы: стена / кромка / акцент
+        local chip = CreateFrame("Frame", nil, btn)
+        chip:SetSize(20, 16)
+        chip:SetPoint("LEFT", 4, 0)
+        local wallT = chip:CreateTexture(nil, "ARTWORK")
+        wallT:SetPoint("TOPLEFT")
+        wallT:SetPoint("BOTTOMRIGHT")
+        wallT:SetTexture(Theme.TEX_WHITE)
+        if th.wall then wallT:SetVertexColor(th.wall[1], th.wall[2], th.wall[3], 1) end
+        local edgeT = chip:CreateTexture(nil, "ARTWORK")
+        edgeT:SetSize(3, 16)
+        edgeT:SetPoint("LEFT", 1, 0)
+        edgeT:SetTexture(Theme.TEX_WHITE)
+        edgeT:SetVertexColor(th.swatch[1], th.swatch[2], th.swatch[3], 1)
+        local accT = chip:CreateTexture(nil, "ARTWORK")
+        accT:SetSize(5, 5)
+        accT:SetPoint("BOTTOMRIGHT", -2, 2)
+        accT:SetTexture(Theme.TEX_WHITE)
+        if th.accent then accT:SetVertexColor(th.accent[1], th.accent[2], th.accent[3], 1) end
+        btn._chip = chip
         if btn.label then
             btn.label:ClearAllPoints()
-            btn.label:SetPoint("LEFT", 12, 0)
+            btn.label:SetPoint("LEFT", 28, 0)
             btn.label:SetPoint("RIGHT", -6, 0)
         end
         btn._themeId = th.id
@@ -428,9 +453,120 @@ local function BuildSuitePage(page)
     page._actionBtns = { unlockBtn, lockBtn, minimapToggleBtn, resetBtn }
 end
 
+--===========================================================================
+-- Вкладка «РАСКЛАДКА»: режим перетаскивания/размера/фиксации всех панелей
+--===========================================================================
+local function BuildLayoutPage(page)
+    local child = CreateScrollArea(page)
+
+    local sec1 = CreateLabel(child, "Режим раскладки: тяните панели, кружок — фиксация, уголок — размер", 12.5, Theme.PALETTE.amber, "bold")
+    sec1:SetJustifyH("LEFT")
+    page._sec1 = sec1
+
+    local openBtn = Theme.CreatePillBtn(child, {
+        width = 300, height = 34, text = "Открыть режим раскладки", variant = "amber", fontSize = 12,
+    }, function() if MDU.LayoutAPI then MDU.LayoutAPI.Toggle() end end)
+    page._openBtn = openBtn
+
+    local showBtn = Theme.CreatePillBtn(child, {
+        width = 220, height = 28, text = "Показать все панели", variant = "bronze", fontSize = 10.5,
+    }, function() if MDU.LayoutAPI then MDU.LayoutAPI.ShowAll() end end)
+    page._showBtn = showBtn
+
+    local lockBtn = Theme.CreatePillBtn(child, {
+        width = 220, height = 28, text = "Закрепить всё", variant = "slate", fontSize = 10.5,
+    }, function() if MDU.LayoutAPI then MDU.LayoutAPI.LockAll() end end)
+    page._lockBtn2 = lockBtn
+
+    local unlockBtn = Theme.CreatePillBtn(child, {
+        width = 220, height = 28, text = "Снять фиксацию", variant = "emerald", fontSize = 10.5,
+    }, function() if MDU.LayoutAPI then MDU.LayoutAPI.UnlockAll() end end)
+    page._unlockBtn2 = unlockBtn
+
+    local resetBtn = Theme.CreatePillBtn(child, {
+        width = 220, height = 28, text = "Сбросить раскладку", variant = "crimson", fontSize = 10.5,
+    }, function() if MDU.LayoutAPI then MDU.LayoutAPI.ResetAll() end end)
+    page._resetBtn2 = resetBtn
+
+    local snapBtn = Theme.CreatePillBtn(child, {
+        width = 220, height = 28, text = "Привязка к сетке 8 px", variant = "emerald", fontSize = 10.5,
+    }, function(self)
+        if MDU.Layout then
+            MDU.Layout.snap = not MDU.Layout.snap
+            self:SetVariant(MDU.Layout.snap and "emerald" or "slate")
+            self:SetPillText(MDU.Layout.snap and "Привязка к сетке 8 px" or "Свободное движение")
+        end
+    end)
+    page._snapBtn = snapBtn
+
+    local info = CreateFrame("Frame", nil, child, Theme.BACKDROP_TEMPLATE)
+    Theme.ApplyWellSkin(info)
+    page._infoBox = info
+    local txt = CreateLabel(info, "Рамка каждого элемента подсвечивается: |cff38c77aзелёная|r — элемент свободен, |cffc94c57красная|r — закреплён.\nКружок в левом верхнем углу рамки переключает фиксацию, уголок в правом нижнем меняет размер.\nПозиции сохраняются в профиль каждого аддона и применяются сразу. Горячие команды: /mdu layout, /mdu move.", 10.5, Theme.PALETTE.textDim)
+    txt:SetJustifyH("LEFT")
+    txt:SetJustifyV("TOP")
+    if txt.SetWordWrap then txt:SetWordWrap(true) end
+    page._infoTxt = txt
+end
+
+LayoutLayoutPage = function(page, availW)
+    if not page or not page._scrollChild then return end
+    local child = page._scrollChild
+    local cw = math.max(300, (availW or 480) - 20)
+    child:SetWidth(cw)
+    local innerW = cw - 32
+    local pairCol = (innerW >= 420) and 2 or 1
+    local pairW = (pairCol == 2) and math.floor((innerW - 8) / 2) or innerW
+
+    local y = -16
+    if page._sec1 then
+        page._sec1:ClearAllPoints()
+        page._sec1:SetPoint("TOPLEFT", 16, y)
+        page._sec1:SetWidth(innerW)
+        y = y - 28
+    end
+    if page._openBtn then
+        page._openBtn:SetWidth(math.min(360, math.max(200, innerW)))
+        page._openBtn:ClearAllPoints()
+        page._openBtn:SetPoint("TOPLEFT", 16, y)
+        y = y - 44
+    end
+    local order = { page._showBtn, page._snapBtn, page._lockBtn2, page._unlockBtn2, page._resetBtn2 }
+    for i, btn in ipairs(order) do
+        if btn then
+            local col = (pairCol == 2) and ((i - 1) % 2) or 0
+            local row = (pairCol == 2) and math.floor((i - 1) / 2) or (i - 1)
+            btn:SetWidth(pairW)
+            btn:ClearAllPoints()
+            btn:SetPoint("TOPLEFT", 16 + col * (pairW + 8), y - row * 34)
+        end
+    end
+    local rows = math.ceil(#order / pairCol)
+    y = y - rows * 34 - 10
+
+    if page._infoBox then
+        page._infoBox:ClearAllPoints()
+        page._infoBox:SetPoint("TOPLEFT", 12, y)
+        page._infoBox:SetPoint("TOPRIGHT", -12, y)
+        if page._infoTxt then
+            page._infoTxt:SetWidth(math.max(160, cw - 48))
+            local th = (page._infoTxt.GetStringHeight and page._infoTxt:GetStringHeight()) or 60
+            page._infoBox:SetHeight(math.max(72, th + 22))
+        end
+        page._infoTxt:ClearAllPoints()
+        page._infoTxt:SetPoint("TOPLEFT", page._infoBox, "TOPLEFT", 12, -11)
+        page._infoTxt:SetPoint("BOTTOMRIGHT", page._infoBox, "BOTTOMRIGHT", -12, 11)
+        y = y - ((page._infoBox:GetHeight() or 72) + 14)
+    end
+
+    child:SetHeight(math.max(200, -y))
+    if page.SyncScroll then page.SyncScroll() end
+end
+
 local TABS = {
     { key = "ADDONS", label = "АДДОНЫ СБОРКИ",  sub = "Включение/выключение аддонов MY Forever и быстрый доступ к настройкам", builder = BuildAddonsPage },
     { key = "SUITE",  label = "ТЕМА И ПАНЕЛИ",  sub = "Единая цветовая тема, фиксация панелей, миникарта и перезагрузка UI",   builder = BuildSuitePage },
+    { key = "LAYOUT", label = "РАСКЛАДКА",      sub = "Перетаскивание, размер и фиксация всех панелей сборки",                builder = BuildLayoutPage },
 }
 MDU._TABS = TABS
 

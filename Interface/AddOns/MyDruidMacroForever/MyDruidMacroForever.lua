@@ -147,7 +147,11 @@ _G["BINDING_NAME_CLICK LookDruWarStanceBtn_1:LeftButton"] = "Стойка 1: О�
 _G["BINDING_NAME_CLICK LookDruWarStanceBtn_2:LeftButton"] = "Стойка 2: Облик кошки"
 _G["BINDING_NAME_CLICK LookDruWarStanceBtn_3:LeftButton"] = "Стойка 3: Походный / Водный"
 
-local PANEL_SKIN_ORDER = { "feral_cat", "emerald_dream", "moon_guardian" }
+local PANEL_SKIN_ORDER = {
+    "feral_cat", "emerald_dream", "moon_guardian",
+    "obsidian", "nordrassil_bark", "sunwalker_grove",
+    "frostmourne_ice", "blood_elf_ruby", "fel_legion",
+}
 local PANEL_SKINS = {
     feral_cat = {
         id         = "feral_cat",
@@ -256,6 +260,20 @@ local PANEL_SKINS = {
         extBorder  = { 0.56, 0.74, 0.98 },
         stanceTxt  = { 0.94, 0.96, 1.00, 1.00 },
         stanceLine = { 0.62, 0.78, 1.00, 0.00 },
+    },
+    obsidian = {
+        id = "obsidian", name = "Obsidian Amber", desc = "Чёрный обсидиан, сталь и янтарное золото Forever",
+        artTex = LDW_UI.skinFeralCat, wingLeft = LDW_UI.skinFeralCatL, wingRight = LDW_UI.skinFeralCatR,
+        crestTop = LDW_UI.skinFeralCatC, hoodTex = LDW_UI.skinFeralCatHood, vinesTex = LDW_UI.skinFeralCatVines,
+        bannerTex = LDW_UI.skinFeralCatBanner, trayTex = LDW_UI.skinFeralCatTray,
+        energyTex = LDW_UI.skinFeralCatEnergy, gemTex = LDW_UI.skinFeralCatGem, leafTex = LDW_UI.skinFeralCatLeaf,
+        ufBodyTex = LDW_UI.skinFeralCatUFBody, ufRingTex = LDW_UI.skinFeralCatUFRing, ufEliteTex = LDW_UI.skinFeralCatUFElite,
+        artAlpha = 1.00, scrim = { 0.02, 0.02, 0.03, 0.10 },
+        barBg = { 0.055, 0.071, 0.102, 0.98 }, barEdge = { 0.86, 0.66, 0.50, 0.96 }, topGlint = { 1.00, 0.85, 0.60, 0.85 },
+        btnBg = { 0.043, 0.055, 0.078, 0.96 }, catTxt = { 1.00, 0.92, 0.76, 1 }, catLine = { 0.86, 0.66, 0.50, 0 },
+        bearTxt = { 1.00, 0.90, 0.72, 1 }, bearLine = { 0.86, 0.66, 0.50, 0 }, buffTxt = { 0.96, 0.94, 0.88, 1 }, buffLine = { 0.86, 0.66, 0.50, 0 },
+        extTxt = { 1.00, 0.92, 0.76, 1 }, extLine = { 0.86, 0.66, 0.50, 0 }, extBorder = { 0.86, 0.66, 0.50 },
+        stanceTxt = { 1.00, 0.95, 0.82, 1 }, stanceLine = { 0.86, 0.66, 0.50, 0 },
     },
     nordrassil_bark = {
         id = "nordrassil_bark", name = "Древо Нордрассил", desc = "Живая кора Мирового Древа, янтарный сок и лесной изумруд",

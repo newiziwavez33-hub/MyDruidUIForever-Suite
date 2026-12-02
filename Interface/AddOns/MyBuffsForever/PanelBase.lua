@@ -619,7 +619,7 @@ function PanelBase:Create(opts)
 
         self.frame:ClearAllPoints()
         self.frame:SetPoint(cfg.point or "CENTER", UIParent, cfg.relativePoint or "CENTER", cfg.x or 0, cfg.y or 0)
-        self.frame:SetScale(db.general.scale or 1.0)
+        self.frame:SetScale(cfg.scale or db.general.scale or 1.0)
         self.frame:SetAlpha(cfg.alpha or 1.0)
 
         local canDrag = not cfg.locked

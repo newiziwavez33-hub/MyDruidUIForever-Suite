@@ -6,6 +6,7 @@
 ## IconTexture: Interface\Icons\Ability_Druid_FerociousBite
 ## SavedVariables: MyDruidBattleTextForeverDB
 
+SuiteThemes.lua
 Theme.lua
 Core.lua
 CombatText.lua
