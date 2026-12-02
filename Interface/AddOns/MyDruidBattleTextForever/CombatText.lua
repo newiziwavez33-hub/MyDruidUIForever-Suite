@@ -5,6 +5,7 @@ local inLane, outLane
 local activeNodes = {}
 local nodePool = {}
 local animFrame
+local OnAnimUpdate -- объявляется ниже; SpawnText перевзводит аниматор
 
 local MISS_RU = {
     MISS    = "Промах",
@@ -197,6 +198,10 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
     node._y = startY
     node._age = 0
     node._duration = db.duration or 1.65
+    if animFrame and not animFrame:IsShown() then
+        animFrame:Show()
+        animFrame:SetScript("OnUpdate", OnAnimUpdate)
+    end
     node._speed = 74 * (db.scrollSpeed or 1.0)
     node._maxAlpha = db.alpha or 0.96
     node:ClearAllPoints()
@@ -204,7 +209,7 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
     table.insert(activeNodes, node)
 end
 
-local function OnAnimUpdate(_, elapsed)
+function OnAnimUpdate(_, elapsed)
     local dt = math.min(0.05, elapsed or 0.016)
     for i = #activeNodes, 1, -1 do
         local node = activeNodes[i]
@@ -222,6 +227,12 @@ local function OnAnimUpdate(_, elapsed)
             node:ClearAllPoints()
             node:SetPoint("CENTER", node._lane, "CENTER", node._xOff, node._y)
         end
+    end
+    -- В простое не крутим OnUpdate: без узлов работа прерывается и
+    -- перезапускается из SpawnText().
+    if #activeNodes == 0 and animFrame then
+        animFrame:Hide()
+        animFrame:SetScript("OnUpdate", nil)
     end
 end
 
