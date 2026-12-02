@@ -1293,19 +1293,25 @@ function factionAlertState.EnsureSoloArrowFrame()
     solo._hideAt = 0
     solo._lastRefresh = 0
     solo._lastMetaSync = 0
-    solo:SetScript("OnUpdate", function(self)
+    solo._soloOnUpdate = function(self)
         if self._isDragging then return end
         local now = GetTime and SafeNum(GetTime()) or 0
         if now >= (self._hideAt or 0) then
             self:Hide()
+            -- Скрытый фрейм продолжает получать OnUpdate: снимаем его до
+            -- следующего показа, иначе в простое это холостой кадровый вызов.
+            self:SetScript("OnUpdate", nil)
+            self._alphaSettled = false
             self:SetAlpha(1)
             self._tgtGUID = nil
             self._factionScan = false
             self._inspectedThisShow = false
             return
         elseif (self._hideAt - now) < 0.8 then
+            self._alphaSettled = false
             self:SetAlpha(math.max(0.05, (self._hideAt - now) / 0.8))
-        else
+        elseif not self._alphaSettled then
+            self._alphaSettled = true
             self:SetAlpha(1)
         end
         if (now - (self._lastRefresh or 0)) >= 0.12 then
@@ -1322,7 +1328,7 @@ function factionAlertState.EnsureSoloArrowFrame()
             local liveUnit = self._tgtGUID and ResolveUnitByGUID(self._tgtGUID) or nil
             UpdateSoloInfoLines(self, dbEntry, liveUnit, self._tgtClass, self._tgtLevel, self._tgtGS, self._tgtILvl, self._tgtGuild, self._tgtSpec)
         end
-    end)
+    end
     solo.UpdateSoloInfoLines = UpdateSoloInfoLines
     solo.LayoutSoloFrame = LayoutSoloFrame
     solo:Hide()
@@ -1366,6 +1372,10 @@ function factionAlertState.ShowSoloArrow(name, guid, cls, isFactionScan, duratio
     solo._lastRefresh = now
     solo._lastMetaSync = now
     solo._hideAt = now + (duration or 5.0)
+    solo._alphaSettled = false
+    if solo._soloOnUpdate then
+        solo:SetScript("OnUpdate", solo._soloOnUpdate)
+    end
 
     solo.nameLabel:SetText("|c" .. hex .. (name or L("Враг", "Enemy")) .. "|r")
     if solo.UpdateSoloInfoLines then
