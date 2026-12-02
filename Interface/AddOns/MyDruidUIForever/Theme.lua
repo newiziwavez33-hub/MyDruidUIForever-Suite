@@ -9,6 +9,7 @@ local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 MDU.MEDIA = {
     catDruid   = MEDIA_BASE .. "UI\\cat_druid.tga",
+    mduIcon    = MEDIA_BASE .. "UI\\mdu_icon.tga",
     foreverBg  = MEDIA_BASE .. "UI\\mdnf-bg-forever.png",
     circleMask = MEDIA_BASE .. "UI\\Circle_Mask.tga",
     close      = MEDIA_BASE .. "UI\\close.png",

@@ -3,8 +3,8 @@
 ## Notes: Центр управления аддонами серии MY Forever: включение/выключение модулей, единая тема, настройки и перезагрузка интерфейса (/mdu).
 ## Author: Antigravity
 ## Version: 1.0.0
-## IconTexture: Interface\AddOns\MyDruidUIForever\Media\UI\cat_druid.tga
-## OptionalDeps: MyDruidMacroForever, MyBuffsForever, MyDeathNoteForever, MyDruidQuestForever, lookHerbal
+## IconTexture: Interface\AddOns\MyDruidUIForever\Media\UI\mdu_icon.tga
+## OptionalDeps: MyDruidMacroForever, MyBuffsForever, MyDeathNoteForever, MyDruidQuestForever, MyDruidBattleTextForever, lookHerbal
 ## SavedVariables: MyDruidUIForeverDB
 
 Theme.lua

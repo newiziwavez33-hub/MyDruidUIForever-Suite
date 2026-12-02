@@ -31,15 +31,9 @@ function MDU.EnsureMinimapButton()
         Theme.ApplyBackdrop(b, 0.055, 0.071, 0.102, 0.96, 0.863, 0.655, 0.498, 0.92, 1)
 
         local ic = b:CreateTexture(nil, "ARTWORK")
-        ic:SetPoint("TOPLEFT", 2, -2)
-        ic:SetPoint("BOTTOMRIGHT", -2, 2)
-        ic:SetTexture(MDU.MEDIA.catDruid)
-        if b.CreateMaskTexture and ic.AddMaskTexture and MDU.MEDIA.circleMask then
-            local m = b:CreateMaskTexture()
-            m:SetTexture(MDU.MEDIA.circleMask)
-            m:SetAllPoints(ic)
-            pcall(ic.AddMaskTexture, ic, m)
-        end
+        ic:SetPoint("TOPLEFT", 1, -1)
+        ic:SetPoint("BOTTOMRIGHT", -1, 1)
+        ic:SetTexture(MDU.MEDIA.mduIcon or MDU.MEDIA.catDruid)
 
         b:SetScript("OnDragStart", function(self)
             self._dragging = true

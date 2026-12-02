@@ -114,6 +114,10 @@ local function ApplySavedPoint(frame, pointKey, defaultPt)
     frame:SetPoint(pt[1], _G[pt[2]] or UIParent, pt[3], SafeNum(pt[4]) or 0, SafeNum(pt[5]) or 0)
 end
 
+local DRUID_BAR_LEFT  = "Interface\\AddOns\\MyBuffsForever\\Media\\UI\\druid_bar_left.tga"
+local DRUID_BAR_MID   = "Interface\\AddOns\\MyBuffsForever\\Media\\UI\\druid_bar_mid.tga"
+local DRUID_BAR_RIGHT = "Interface\\AddOns\\MyBuffsForever\\Media\\UI\\druid_bar_right.tga"
+
 local function ApplyHolderChrome(f, edge, fill)
     if not f then return end
     if f.SetBackdrop then
@@ -139,6 +143,18 @@ local function ApplyHolderChrome(f, edge, fill)
         elseif f.glint.SetVertexColor then
             f.glint:SetVertexColor(edge[1], edge[2], edge[3], 0.36)
         end
+    end
+    if f._druidLeft and f._druidMid and f._druidRight then
+        local r = 0.72 + edge[1] * 0.28
+        local g = 0.72 + edge[2] * 0.28
+        local b = 0.72 + edge[3] * 0.28
+        f._druidLeft:SetVertexColor(r, g, b, 0.98)
+        f._druidMid:SetVertexColor(r, g, b, 0.98)
+        f._druidRight:SetVertexColor(r, g, b, 0.98)
+        local h = (f.GetHeight and f:GetHeight()) or 42
+        local capW = math.max(36, math.floor(h * 0.95))
+        f._druidLeft:SetWidth(capW)
+        f._druidRight:SetWidth(capW)
     end
     if f.grip and f.grip.SetBackdropBorderColor then
         f.grip:SetBackdropBorderColor(edge[1], edge[2], edge[3], 0.94)
@@ -180,6 +196,26 @@ local function SetupDragBehavior(frame, pointKey, defaultPt, labelText)
     well:SetPoint("TOPLEFT", 1, -1)
     well:SetPoint("BOTTOMRIGHT", -1, 1)
     frame._mbfWell = well
+
+    local dLeft = frame:CreateTexture(nil, "BORDER")
+    dLeft:SetPoint("TOPLEFT", frame, "TOPLEFT", -22, 10)
+    dLeft:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -22, -10)
+    dLeft:SetWidth(48)
+    dLeft:SetTexture(DRUID_BAR_LEFT)
+    frame._druidLeft = dLeft
+
+    local dRight = frame:CreateTexture(nil, "BORDER")
+    dRight:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 22, 10)
+    dRight:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 22, -10)
+    dRight:SetWidth(48)
+    dRight:SetTexture(DRUID_BAR_RIGHT)
+    frame._druidRight = dRight
+
+    local dMid = frame:CreateTexture(nil, "BORDER")
+    dMid:SetPoint("TOPLEFT", dLeft, "TOPRIGHT", 0, 0)
+    dMid:SetPoint("BOTTOMRIGHT", dRight, "BOTTOMLEFT", 0, 0)
+    dMid:SetTexture(DRUID_BAR_MID)
+    frame._druidMid = dMid
 
     local glint = frame:CreateTexture(nil, "OVERLAY")
     glint:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
