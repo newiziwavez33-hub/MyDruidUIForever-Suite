@@ -34,6 +34,14 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Книга",
+        openPanel = function()
+            if _G.SlashCmdList and _G.SlashCmdList["LOOKDRUWAR"] then
+                _G.SlashCmdList["LOOKDRUWAR"]("uf")
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Фреймы",
     },
     {
         id = "MyBuffsForever",
@@ -54,6 +62,15 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Превью",
+        openPanel = function()
+            if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.SetUnlocked then
+                local cur = _G.MyBuffsForeverDB and _G.MyBuffsForeverDB.general and _G.MyBuffsForeverDB.general.unlocked
+                _G.MyBuffsForeverAPI.SetUnlocked(not cur)
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Двигать",
     },
     {
         id = "MyDeathNoteForever",
@@ -77,6 +94,17 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Тест",
+        openPanel = function()
+            if _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ToggleRadar then
+                _G.MyDeathNoteForeverAPI.ToggleRadar()
+                return true
+            elseif _G.SlashCmdList and _G.SlashCmdList["MYDEATHNOTEFOREVER"] then
+                _G.SlashCmdList["MYDEATHNOTEFOREVER"]("radar")
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Радар",
     },
     {
         id = "MyDruidQuestForever",
@@ -97,6 +125,15 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Закрепить",
+        openPanel = function()
+            if _G.MyDruidQuestForeverDB and _G.MyDruidQuestForeverAPI and _G.MyDruidQuestForeverAPI.Refresh then
+                _G.MyDruidQuestForeverDB.enabled = not (_G.MyDruidQuestForeverDB.enabled ~= false)
+                _G.MyDruidQuestForeverAPI.Refresh()
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Показать",
     },
     {
         id = "MyDruidBattleTextForever",
@@ -117,6 +154,15 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Тест",
+        openPanel = function()
+            if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.SetLocked then
+                local locked = _G.MyDruidBattleTextForeverDB and _G.MyDruidBattleTextForeverDB.locked == true
+                _G.MyDruidBattleTextForeverAPI.SetLocked(not locked)
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Зоны",
     },
     {
         id = "MyDruidMapForever",
@@ -137,6 +183,14 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Закрепить",
+        openPanel = function()
+            if _G.ToggleWorldMap then
+                pcall(_G.ToggleWorldMap)
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Карта",
     },
     {
         id = "lookHerbal",

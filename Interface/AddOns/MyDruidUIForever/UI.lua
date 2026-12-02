@@ -274,6 +274,18 @@ local function BuildAddonsPage(page)
                 extraBtn:SetPoint("BOTTOMRIGHT", -106, 10)
             end
 
+            local panelBtn
+            if info.openPanel then
+                panelBtn = Theme.CreatePillBtn(card, {
+                    width = 88, height = 22, text = info.panelLabel or "Панель", variant = "bronze", fontSize = 9.5,
+                }, function()
+                    if not info.openPanel() then
+                        MDU.PrintMsg("Аддон «" .. info.title .. "» не загружен.")
+                    end
+                end)
+                panelBtn:SetPoint("BOTTOMRIGHT", -12, 10)
+            end
+
             local titleLbl = CreateLabel(card, info.title, 13, Theme.PALETTE.amber, "bold")
             titleLbl:SetPoint("TOPLEFT", 12, -10)
 
