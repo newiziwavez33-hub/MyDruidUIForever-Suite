@@ -1661,16 +1661,22 @@ function Layout.RefreshRow(id)
     local e = ById[id]
     if not e then return end
     local locked = Layout.IsLocked(e)
-    row.lock:SetPillText(locked and "Закреплён" or "Свободно")
-    row.lock:SetVariant(locked and "crimson" or "emerald")
     local sel = (Layout.selected == e.id)
-    if sel then
-        Skin(row, { ACC[1] * 0.13, ACC[2] * 0.15, ACC[3] * 0.14, 0.96 }, ACC, 0.75, 1)
-        row.selBar:Show()
-    else
-        Skin(row, ROW_BG, HAIR, 0.10, 1)
-        row.selBar:Hide()
+    -- Скин строки и пилюля «закреплено/свободно» меняются только при смене
+    -- состояния: RefreshRows() вызывается на каждое движение и не должен
+    -- каждый раз пересобирать бэкдроп десятков строк.
+    local stateKey = (locked and "L" or "F") .. (sel and "S" or "")
+    if row._stateKey ~= stateKey then
+        row._stateKey = stateKey
+        row.lock:SetPillText(locked and "Закреплён" or "Свободно")
+        row.lock:SetVariant(locked and "crimson" or "emerald")
+        if sel then
+            Skin(row, { ACC[1] * 0.13, ACC[2] * 0.15, ACC[3] * 0.14, 0.96 }, ACC, 0.75, 1)
+        else
+            Skin(row, ROW_BG, HAIR, 0.10, 1)
+        end
     end
+    if sel then row.selBar:Show() else row.selBar:Hide() end
     if row.SetShown then
         -- SetShown отсутствует в старых сборках клиента — используем Show/Hide
         if elVisible(e) then row:Show() else row:Hide() end

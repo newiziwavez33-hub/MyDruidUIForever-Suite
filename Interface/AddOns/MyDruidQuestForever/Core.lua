@@ -31,6 +31,9 @@ function MDQ.PrintMsg(msg)
 end
 
 function MDQ.InitDB()
+    -- Миграции один раз: InitDB зовётся из Refresh/OnUpdate десятки раз.
+    local cached = MDQ.db
+    if cached and _G.MyDruidQuestForeverDB == cached then return cached end
     if type(_G.MyDruidQuestForeverDB) ~= "table" then
         _G.MyDruidQuestForeverDB = {}
     end
