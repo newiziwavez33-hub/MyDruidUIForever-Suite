@@ -60,6 +60,7 @@ function MDC.OpenCopyWindow(prefillText)
         title:SetPoint("TOPLEFT", 16, -12)
         title:SetText("КОПИРОВАНИЕ ЧАТА / ССЫЛКИ (Ctrl+C)")
         title:SetTextColor(0.863, 0.655, 0.498, 1)
+        f._title = title
 
         local closeBtn = Theme.CreateCloseBtn(f, 22, function() f:Hide() end)
         closeBtn:SetPoint("TOPRIGHT", -10, -10)
@@ -68,6 +69,7 @@ function MDC.OpenCopyWindow(prefillText)
         well:SetPoint("TOPLEFT", 12, -40)
         well:SetPoint("BOTTOMRIGHT", -12, 12)
         Theme.ApplyWellSkin(well)
+        f._well = well
 
         local eb = CreateFrame("EditBox", nil, well)
         eb:SetPoint("TOPLEFT", 8, -8)
@@ -252,6 +254,7 @@ local function SkinSingleChatFrame(idx)
         gTex:SetAllPoints()
         gTex:SetTexture(MDC.MEDIA.resize or Theme.TEX_WHITE)
         gTex:SetVertexColor(0.863, 0.655, 0.498, 0.80)
+        holder._gripTex = gTex
         grip:SetScript("OnMouseDown", function()
             if MDC.InitDB().locked ~= true and not (InCombatLockdown and InCombatLockdown()) and cf.StartSizing then
                 cf._mdcSizing = true
@@ -287,6 +290,8 @@ local function SkinSingleChatFrame(idx)
         cfgIc:SetPoint("CENTER")
         cfgIc:SetTexture(MDC.MEDIA.settings)
         cfgIc:SetVertexColor(0.863, 0.655, 0.498, 1)
+        holder._cfgBtn = cfgBtn
+        holder._cfgIc = cfgIc
 
         chatChrome[idx] = holder
         MDC.mainHolder = holder
@@ -297,6 +302,15 @@ local function SkinSingleChatFrame(idx)
         StripTexturesAndButtons(eb, name .. "EditBox")
         if eb.SetFont then
             pcall(eb.SetFont, eb, MDC.MEDIA.fontMed, math.max(11, (db.fontSize or 13)), "")
+        end
+        if idx == 1 and not eb._mdcBg then
+            local ebg = CreateFrame("Frame", nil, eb, Theme.BACKDROP_TEMPLATE)
+            ebg:SetPoint("TOPLEFT", eb, "TOPLEFT", 0, 0)
+            ebg:SetPoint("BOTTOMRIGHT", eb, "BOTTOMRIGHT", 0, 0)
+            if ebg.SetFrameLevel and eb.GetFrameLevel then
+                ebg:SetFrameLevel(math.max(1, (eb:GetFrameLevel() or 2) - 1))
+            end
+            eb._mdcBg = ebg
         end
         if eb.ClearAllPoints and eb.SetPoint and chatChrome[1] and idx == 1 then
             eb:ClearAllPoints()
@@ -333,6 +347,7 @@ function MDC.RefreshChat()
     end
 
     local h = chatChrome[1]
+    local acc = preset.accent or edge
     if h then
         if db.enabled == false then
             h:Hide()
@@ -352,22 +367,43 @@ function MDC.RefreshChat()
             if h._grip then
                 if db.locked == true then h._grip:Hide() else h._grip:Show() end
             end
+            if h._gripTex then
+                h._gripTex:SetVertexColor(edge[1], edge[2], edge[3], 0.85)
+            end
             if h._dragBar then
                 if db.locked == true then h._dragBar:EnableMouse(false) else h._dragBar:EnableMouse(true) end
             end
-            Theme.ApplyBackdrop(h, bg[1], bg[2], bg[3], db.bgAlpha or 0.76, edge[1], edge[2], edge[3], 0.65, 1)
+            Theme.ApplyBackdrop(h, bg[1], bg[2], bg[3], db.bgAlpha or 0.76, edge[1], edge[2], edge[3], 0.72, 1)
             if h._druidLeft and h._druidMid and h._druidRight then
-                local r, g, b = 0.72 + edge[1] * 0.28, 0.72 + edge[2] * 0.28, 0.72 + edge[3] * 0.28
+                local r, g, b = 0.35 + edge[1] * 0.65, 0.35 + edge[2] * 0.65, 0.35 + edge[3] * 0.65
                 h._druidLeft:SetVertexColor(r, g, b, 0.98)
                 h._druidMid:SetVertexColor(r, g, b, 0.98)
                 h._druidRight:SetVertexColor(r, g, b, 0.98)
+            end
+            if h._copyBtn then
+                Theme.ApplyBackdrop(h._copyBtn, bg[1] * 1.4, bg[2] * 1.4, bg[3] * 1.4, 0.94, edge[1], edge[2], edge[3], 0.78, 1)
+                if h._copyBtn.label then h._copyBtn.label:SetTextColor(acc[1], acc[2], acc[3], 1) end
+            end
+            if h._cfgBtn then
+                Theme.ApplyBackdrop(h._cfgBtn, bg[1] * 1.4, bg[2] * 1.4, bg[3] * 1.4, 0.94, edge[1], edge[2], edge[3], 0.65, 1)
+            end
+            if h._cfgIc then
+                h._cfgIc:SetVertexColor(acc[1], acc[2], acc[3], 1)
             end
         end
     end
 
     local eb1 = _G.ChatFrame1EditBox
-    if eb1 and eb1.SetBackdrop then
-        Theme.ApplyBackdrop(eb1, bg[1], bg[2], bg[3], 0.92, edge[1], edge[2], edge[3], 0.78, 1)
+    if eb1 then
+        local ebTarget = eb1._mdcBg or (eb1.SetBackdrop and eb1) or nil
+        if ebTarget then
+            Theme.ApplyBackdrop(ebTarget, bg[1], bg[2], bg[3], 0.92, edge[1], edge[2], edge[3], 0.82, 1)
+        end
+    end
+    if copyFrame then
+        Theme.ApplyBackdrop(copyFrame, bg[1], bg[2], bg[3], 0.98, edge[1], edge[2], edge[3], 0.65, 1)
+        if copyFrame._title then copyFrame._title:SetTextColor(acc[1], acc[2], acc[3], 1) end
+        if copyFrame._well then Theme.ApplyBackdrop(copyFrame._well, bg[1] * 0.7, bg[2] * 0.7, bg[3] * 0.7, 0.96, edge[1], edge[2], edge[3], 0.35, 1) end
     end
 end
 

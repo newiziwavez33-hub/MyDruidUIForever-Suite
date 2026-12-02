@@ -59,7 +59,12 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == addonName then
         MDC.InitDB()
     elseif event == "PLAYER_LOGIN" then
-        MDC.InitDB()
+        local db = MDC.InitDB()
+        if _G.MyDruidUIForeverDB and type(_G.MyDruidUIForeverDB.suiteTheme) == "string" then
+            if MDC.Theme and MDC.Theme.PRESETS and MDC.Theme.PRESETS[_G.MyDruidUIForeverDB.suiteTheme] then
+                db.themePreset = _G.MyDruidUIForeverDB.suiteTheme
+            end
+        end
         if MDC.InitChatSkin then MDC.InitChatSkin() end
         MDC.PrintMsg("Чат загружен. Настройки: /mdc")
     elseif event == "PLAYER_ENTERING_WORLD" then

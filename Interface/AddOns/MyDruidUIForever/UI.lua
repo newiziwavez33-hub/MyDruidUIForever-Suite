@@ -89,15 +89,49 @@ local function LayoutAddonsPage(page, availW)
     child:SetWidth(cw)
 
     local y = -12
+    local compactBtns = (cw < 460)
+    local btnW = compactBtns and 76 or 88
+    local btnRightPad = compactBtns and -172 or -196
     for _, row in ipairs(addonRows) do
         local card = row.card
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", 12, y)
         card:SetPoint("TOPRIGHT", -12, y)
 
-        row.descLbl:SetWidth(math.max(120, cw - 220))
+        if row.toggleBtn then row.toggleBtn:SetWidth(btnW) end
+        if row.cfgBtn then
+            row.cfgBtn:SetWidth(btnW)
+            row.cfgBtn:ClearAllPoints()
+            row.cfgBtn:SetPoint("TOPRIGHT", -(btnW + 18), -13)
+        end
+        if row.extraBtn then
+            row.extraBtn:SetWidth(btnW)
+            row.extraBtn:ClearAllPoints()
+            row.extraBtn:SetPoint("BOTTOMRIGHT", -(btnW + 18), 10)
+        end
+        if row.panelBtn then row.panelBtn:SetWidth(btnW) end
+
+        if row.statusLbl and row.titleLbl and row.cfgBtn then
+            row.statusLbl:ClearAllPoints()
+            if compactBtns then
+                row.statusLbl:SetPoint("TOPLEFT", row.titleLbl, "BOTTOMLEFT", 0, -2)
+                row.statusLbl:SetPoint("RIGHT", row.cfgBtn, "LEFT", -6, 0)
+                row.descLbl:ClearAllPoints()
+                row.descLbl:SetPoint("TOPLEFT", row.statusLbl, "BOTTOMLEFT", 0, -3)
+                row.descLbl:SetPoint("RIGHT", card, "RIGHT", btnRightPad, 0)
+            else
+                row.statusLbl:SetPoint("LEFT", row.titleLbl, "RIGHT", 8, 0)
+                row.statusLbl:SetPoint("RIGHT", row.cfgBtn, "LEFT", -8, 0)
+                row.descLbl:ClearAllPoints()
+                row.descLbl:SetPoint("TOPLEFT", row.titleLbl, "BOTTOMLEFT", 0, -4)
+                row.descLbl:SetPoint("RIGHT", card, "RIGHT", btnRightPad, 0)
+            end
+        end
+
+        row.descLbl:SetWidth(math.max(120, cw + btnRightPad - 18))
         local descH = (row.descLbl.GetStringHeight and row.descLbl:GetStringHeight()) or 26
-        local cardH = math.max(74, 42 + descH)
+        local baseH = compactBtns and 58 or 44
+        local cardH = math.max(76, baseH + descH)
         card:SetHeight(cardH)
         y = y - (cardH + 8)
     end
@@ -126,9 +160,11 @@ local function LayoutSuitePage(page, availW)
     child:SetWidth(cw)
 
     local innerW = cw - 32
-    local cols = (innerW >= 410) and 2 or 1
-    local gap = 10
-    local colW = (cols == 2) and math.floor((innerW - gap) / 2) or innerW
+    local tCols = (innerW >= 430) and 3 or ((innerW >= 280) and 2 or 1)
+    local aCols = (innerW >= 410) and 2 or 1
+    local gap = 8
+    local tColW = (tCols > 1) and math.floor((innerW - gap * (tCols - 1)) / tCols) or innerW
+    local aColW = (aCols > 1) and math.floor((innerW - gap * (aCols - 1)) / aCols) or innerW
 
     local y = -16
     if page._sec1 then
@@ -140,13 +176,13 @@ local function LayoutSuitePage(page, availW)
 
     if page._themeBtns then
         for i, btn in ipairs(page._themeBtns) do
-            local col = (cols == 2) and ((i - 1) % 2) or 0
-            local row = (cols == 2) and math.floor((i - 1) / 2) or (i - 1)
-            btn:SetWidth(colW)
+            local col = (tCols > 1) and ((i - 1) % tCols) or 0
+            local row = (tCols > 1) and math.floor((i - 1) / tCols) or (i - 1)
+            btn:SetWidth(tColW)
             btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", 16 + col * (colW + gap), y - row * 34)
+            btn:SetPoint("TOPLEFT", 16 + col * (tColW + gap), y - row * 34)
         end
-        local totalRows = math.ceil(#page._themeBtns / cols)
+        local totalRows = math.ceil(#page._themeBtns / tCols)
         y = y - totalRows * 34 - 14
     end
 
@@ -159,13 +195,13 @@ local function LayoutSuitePage(page, availW)
 
     if page._actionBtns then
         for i, btn in ipairs(page._actionBtns) do
-            local col = (cols == 2) and ((i - 1) % 2) or 0
-            local row = (cols == 2) and math.floor((i - 1) / 2) or (i - 1)
-            btn:SetWidth(colW)
+            local col = (aCols > 1) and ((i - 1) % aCols) or 0
+            local row = (aCols > 1) and math.floor((i - 1) / aCols) or (i - 1)
+            btn:SetWidth(aColW)
             btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", 16 + col * (colW + gap), y - row * 34)
+            btn:SetPoint("TOPLEFT", 16 + col * (aColW + gap), y - row * 34)
         end
-        local totalRows = math.ceil(#page._actionBtns / cols)
+        local totalRows = math.ceil(#page._actionBtns / aCols)
         y = y - totalRows * 34 - 16
     end
 
@@ -304,11 +340,13 @@ local function BuildAddonsPage(page)
             table.insert(addonRows, {
                 info = info,
                 card = card,
+                titleLbl = titleLbl,
                 statusLbl = statusLbl,
                 descLbl = descLbl,
                 toggleBtn = toggleBtn,
                 cfgBtn = cfgBtn,
                 extraBtn = extraBtn,
+                panelBtn = panelBtn,
             })
         end
     end
@@ -335,18 +373,33 @@ local function BuildSuitePage(page)
     page._sec1 = sec1
 
     local themes = {
-        { id = "feral_cat",     label = "Когтистый Хищник (Бронза)" },
-        { id = "obsidian",      label = "Obsidian Amber (Золото)" },
-        { id = "emerald_dream", label = "Изумрудный Сон (Нефрит)" },
-        { id = "moon_guardian", label = "Страж Луны (Элуна)" },
+        { id = "feral_cat",       label = "Когтистый Хищник",  swatch = { 0.86, 0.65, 0.50 } },
+        { id = "obsidian",        label = "Obsidian Amber",    swatch = { 0.96, 0.82, 0.56 } },
+        { id = "emerald_dream",   label = "Изумрудный Сон",    swatch = { 0.24, 0.82, 0.54 } },
+        { id = "moon_guardian",   label = "Страж Луны",        swatch = { 0.46, 0.68, 0.98 } },
+        { id = "nordrassil_bark", label = "Древо Нордрассил",  swatch = { 0.88, 0.62, 0.18 } },
+        { id = "sunwalker_grove", label = "Солнечная Роща",    swatch = { 0.98, 0.76, 0.24 } },
+        { id = "frostmourne_ice", label = "Ледяная Корона",    swatch = { 0.28, 0.76, 0.98 } },
+        { id = "blood_elf_ruby",  label = "Кровь Син'дорай",   swatch = { 0.86, 0.14, 0.24 } },
+        { id = "fel_legion",      label = "Скверна Легиона",   swatch = { 0.36, 0.96, 0.18 } },
     }
     page._themeBtns = {}
     for _, th in ipairs(themes) do
         local btn = Theme.CreatePillBtn(child, {
-            width = 220, height = 28, text = th.label, variant = "slate", fontSize = 10.5,
+            width = 150, height = 28, text = th.label, variant = "slate", fontSize = 10,
         }, function()
             MDU.ApplySuiteTheme(th.id)
         end)
+        local sw = btn:CreateTexture(nil, "OVERLAY")
+        sw:SetSize(4, 18)
+        sw:SetPoint("LEFT", btn, "LEFT", 4, 0)
+        sw:SetTexture(Theme.TEX_WHITE)
+        sw:SetVertexColor(th.swatch[1], th.swatch[2], th.swatch[3], 1)
+        if btn.label then
+            btn.label:ClearAllPoints()
+            btn.label:SetPoint("LEFT", 12, 0)
+            btn.label:SetPoint("RIGHT", -6, 0)
+        end
         btn._themeId = th.id
         table.insert(page._themeBtns, btn)
     end
@@ -372,11 +425,7 @@ local function BuildSuitePage(page)
         width = 220, height = 28, text = "Сбросить позиции окон", variant = "crimson", fontSize = 10.5,
     }, function() MDU.ResetAllPositions() end)
 
-    local reloadBtn = Theme.CreatePillBtn(child, {
-        width = 220, height = 28, text = "Перезагрузить UI (/reload)", variant = "emerald", fontSize = 10.5,
-    }, function() MDU.SafeReloadUI() end)
-
-    page._actionBtns = { unlockBtn, lockBtn, minimapToggleBtn, resetBtn, reloadBtn }
+    page._actionBtns = { unlockBtn, lockBtn, minimapToggleBtn, resetBtn }
 end
 
 local TABS = {

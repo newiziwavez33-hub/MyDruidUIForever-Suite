@@ -55,6 +55,26 @@ Theme.PRESETS = {
         id = "moon_guardian", name = "Страж Луны (Элуна)",
         bg = { 0.038, 0.052, 0.094 }, edge = { 0.560, 0.720, 0.960 }, accent = { 0.68, 0.84, 1.00 },
     },
+    nordrassil_bark = {
+        id = "nordrassil_bark", name = "Древо Нордрассил",
+        bg = { 0.070, 0.050, 0.040 }, edge = { 0.880, 0.620, 0.180 }, accent = { 0.96, 0.78, 0.30 },
+    },
+    sunwalker_grove = {
+        id = "sunwalker_grove", name = "Солнечная Роща",
+        bg = { 0.090, 0.060, 0.030 }, edge = { 0.980, 0.760, 0.240 }, accent = { 1.00, 0.90, 0.52 },
+    },
+    frostmourne_ice = {
+        id = "frostmourne_ice", name = "Ледяная Корона",
+        bg = { 0.040, 0.060, 0.090 }, edge = { 0.280, 0.760, 0.980 }, accent = { 0.68, 0.92, 1.00 },
+    },
+    blood_elf_ruby = {
+        id = "blood_elf_ruby", name = "Кровь Син'дорай",
+        bg = { 0.090, 0.030, 0.050 }, edge = { 0.860, 0.140, 0.240 }, accent = { 1.00, 0.80, 0.36 },
+    },
+    fel_legion = {
+        id = "fel_legion", name = "Скверна Легиона",
+        bg = { 0.050, 0.040, 0.070 }, edge = { 0.360, 0.960, 0.180 }, accent = { 0.78, 1.00, 0.38 },
+    },
 }
 
 Theme.VARIANTS = {

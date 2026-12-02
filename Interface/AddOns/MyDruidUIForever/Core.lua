@@ -405,6 +405,12 @@ function MDU.SetAllUnlocked(unlocked)
     if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.SetLocked then
         pcall(_G.MyDruidMapForeverAPI.SetLocked, not unlocked)
     end
+    if _G.MyDruidChatForeverDB then
+        _G.MyDruidChatForeverDB.locked = not unlocked
+        if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.Refresh then
+            pcall(_G.MyDruidChatForeverAPI.Refresh)
+        end
+    end
     MDU.PrintMsg(unlocked and "Панели разблокированы для перетаскивания." or "Позиции панелей закреплены.")
 end
 

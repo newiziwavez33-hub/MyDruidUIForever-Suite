@@ -63,6 +63,9 @@ local function CreateStepper(parent, label, minV, maxV, step, fmt, getFn, setFn)
         MDBT.RefreshSettings()
     end)
     minus:SetPoint("RIGHT", valLbl, "LEFT", -6, 0)
+    lbl:SetPoint("RIGHT", minus, "LEFT", -6, 0)
+    lbl:SetJustifyH("LEFT")
+    if lbl.SetWordWrap then lbl:SetWordWrap(false) end
 
     local function Sync()
         valLbl:SetText(string.format(fmt, getFn()))
