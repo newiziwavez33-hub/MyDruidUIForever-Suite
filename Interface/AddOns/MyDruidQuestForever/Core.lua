@@ -252,34 +252,32 @@ function MDQ.SuppressBlizzardTracker()
         "WatchFrame",
         "Questie_BaseFrame",
         "Questie_HeaderFrame",
-        "Questie_QuestFrame",
+        "TrackedQuests",
     }) do
         local bf = _G[name]
         if bf then
             if shouldHide then
                 if not bf._mdqHooked then
                     bf._mdqHooked = true
+                    local function ReHide(self)
+                        local d = MDQ.InitDB()
+                        if d.enabled ~= false and d.hideBlizzardTracker ~= false and not self._mdqInHide and not (InCombatLockdown and InCombatLockdown()) then
+                            self._mdqInHide = true
+                            pcall(self.Hide, self)
+                            if self.SetAlpha then pcall(self.SetAlpha, self, 0) end
+                            self._mdqInHide = nil
+                        end
+                    end
                     if hooksecurefunc and bf.Show then
-                        hooksecurefunc(bf, "Show", function(self)
-                            local d = MDQ.InitDB()
-                            if d.enabled ~= false and d.hideBlizzardTracker ~= false and not self._mdqInHide and not (InCombatLockdown and InCombatLockdown()) then
-                                self._mdqInHide = true
-                                pcall(self.Hide, self)
-                                if self.SetAlpha then pcall(self.SetAlpha, self, 0) end
-                                self._mdqInHide = nil
-                            end
+                        hooksecurefunc(bf, "Show", ReHide)
+                    end
+                    if hooksecurefunc and bf.SetShown then
+                        hooksecurefunc(bf, "SetShown", function(self, shown)
+                            if shown then ReHide(self) end
                         end)
                     end
                     if bf.HookScript then
-                        pcall(bf.HookScript, bf, "OnShow", function(self)
-                            local d = MDQ.InitDB()
-                            if d.enabled ~= false and d.hideBlizzardTracker ~= false and not self._mdqInHide and not (InCombatLockdown and InCombatLockdown()) then
-                                self._mdqInHide = true
-                                pcall(self.Hide, self)
-                                if self.SetAlpha then pcall(self.SetAlpha, self, 0) end
-                                self._mdqInHide = nil
-                            end
-                        end)
+                        pcall(bf.HookScript, bf, "OnShow", ReHide)
                     end
                 end
                 if bf.SetAlpha then pcall(bf.SetAlpha, bf, 0) end
@@ -290,12 +288,23 @@ function MDQ.SuppressBlizzardTracker()
             end
         end
     end
+    if shouldHide and _G.Questie and _G.Questie.db and _G.Questie.db.profile then
+        _G.Questie.db.profile.trackerEnabled = false
+    end
     if shouldHide and _G.QuestieLoader and _G.QuestieLoader.ImportModule then
         local okQ, qTracker = pcall(_G.QuestieLoader.ImportModule, _G.QuestieLoader, "QuestieTracker")
         if okQ and type(qTracker) == "table" then
             if qTracker.Hide then pcall(qTracker.Hide, qTracker) end
             if not qTracker._mdqHooked and hooksecurefunc then
                 qTracker._mdqHooked = true
+                if qTracker.Initialize then
+                    hooksecurefunc(qTracker, "Initialize", function()
+                        local d = MDQ.InitDB()
+                        if d.enabled ~= false and d.hideBlizzardTracker ~= false then
+                            MDQ.SuppressBlizzardTracker()
+                        end
+                    end)
+                end
                 if qTracker.Show then
                     hooksecurefunc(qTracker, "Show", function(self)
                         local d = MDQ.InitDB()
@@ -306,7 +315,7 @@ function MDQ.SuppressBlizzardTracker()
                     end)
                 end
                 if qTracker.Update then
-                    hooksecurefunc(qTracker, "Update", function(self)
+                    hooksecurefunc(qTracker, "Update", function()
                         local d = MDQ.InitDB()
                         if d.enabled ~= false and d.hideBlizzardTracker ~= false and not (InCombatLockdown and InCombatLockdown()) then
                             MDQ.SuppressBlizzardTracker()

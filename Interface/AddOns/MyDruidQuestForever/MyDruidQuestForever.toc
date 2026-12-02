@@ -5,6 +5,7 @@
 ## Version: 1.0.0
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: MyDruidQuestForeverDB
+## OptionalDeps: Questie
 
 Theme.lua
 Core.lua
