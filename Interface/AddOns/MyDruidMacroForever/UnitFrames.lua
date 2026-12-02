@@ -1009,12 +1009,22 @@ do
         end
 
         -- Portrait & Raid Marker & Elite/Rare Classification
+        -- SetPortraitTexture — один из самых дорогих вызовов клиента: он каждый
+        -- раз рендерит модель юнита. Эта функция летит на UNIT_HEALTH/POWER/AURA,
+        -- то есть десятки раз в секунду, а портрет меняется только при смене
+        -- цели или её облика. Кэшируем по GUID + форме.
         if uf.portrait then
-            if SetPortraitTexture then
-                local okP = pcall(SetPortraitTexture, uf.portrait, unit)
-                if not okP then uf.portrait:SetTexture(TEX_CAT_FALLBACK) end
-            else
-                uf.portrait:SetTexture(TEX_CAT_FALLBACK)
+            local pGuid = UnitGUID and SafeStr(UnitGUID(unit))
+            local pForm = GetShapeshiftForm and SafeNum(GetShapeshiftForm())
+            local pKey = tostring(pGuid) .. ":" .. tostring(pForm)
+            if uf._portraitKey ~= pKey then
+                uf._portraitKey = pKey
+                if SetPortraitTexture then
+                    local okP = pcall(SetPortraitTexture, uf.portrait, unit)
+                    if not okP then uf.portrait:SetTexture(TEX_CAT_FALLBACK) end
+                else
+                    uf.portrait:SetTexture(TEX_CAT_FALLBACK)
+                end
             end
         end
         if uf.raidIcon and GetRaidTargetIndex then
@@ -1085,12 +1095,17 @@ do
         end
         local uLvl = UnitLevel and SafeNum(UnitLevel(unit))
         if uf.lvlTxt then
-            if uLvl and uLvl > 0 then
-                uf.lvlTxt:SetText(tostring(uLvl))
-                if uf.lvlTxt.SetTextColor then uf.lvlTxt:SetTextColor(1.0, 0.86, 0.42, 1.0) end
-            else
-                uf.lvlTxt:SetText("??")
-                if uf.lvlTxt.SetTextColor then uf.lvlTxt:SetTextColor(0.98, 0.34, 0.30, 1.0) end
+            local lvlStr = (uLvl and uLvl > 0) and tostring(uLvl) or "??"
+            if uf._lvlStr ~= lvlStr then
+                uf._lvlStr = lvlStr
+                uf.lvlTxt:SetText(lvlStr)
+                if uf.lvlTxt.SetTextColor then
+                    if uLvl and uLvl > 0 then
+                        uf.lvlTxt:SetTextColor(1.0, 0.86, 0.42, 1.0)
+                    else
+                        uf.lvlTxt:SetTextColor(0.98, 0.34, 0.30, 1.0)
+                    end
+                end
             end
         end
 
@@ -1134,18 +1149,24 @@ do
             nameR, nameG, nameB = 0.98, 0.86, 0.42
         end
 
+        -- Имя и подбор кегля (три прохода с IsTruncated + ApplyBarFiraFont) —
+        -- тоже только при реальной смене имени или цвета.
         if uf.nameTxt then
-            ApplyBarFiraFont(uf.nameTxt, 10.5, "bold")
-            uf.nameTxt:SetText(uName)
-            if uf.nameTxt.IsTruncated and uf.nameTxt:IsTruncated() then
-                ApplyBarFiraFont(uf.nameTxt, 9.5, "bold")
+            local nameKey = tostring(uName) .. "|" .. string.format("%.2f,%.2f,%.2f", nameR, nameG, nameB)
+            if uf._nameKey ~= nameKey then
+                uf._nameKey = nameKey
+                ApplyBarFiraFont(uf.nameTxt, 10.5, "bold")
                 uf.nameTxt:SetText(uName)
-                if uf.nameTxt:IsTruncated() then
-                    ApplyBarFiraFont(uf.nameTxt, 8.5, "bold")
+                if uf.nameTxt.IsTruncated and uf.nameTxt:IsTruncated() then
+                    ApplyBarFiraFont(uf.nameTxt, 9.5, "bold")
                     uf.nameTxt:SetText(uName)
+                    if uf.nameTxt:IsTruncated() then
+                        ApplyBarFiraFont(uf.nameTxt, 8.5, "bold")
+                        uf.nameTxt:SetText(uName)
+                    end
                 end
+                if uf.nameTxt.SetTextColor then uf.nameTxt:SetTextColor(nameR, nameG, nameB, 1.0) end
             end
-            if uf.nameTxt.SetTextColor then uf.nameTxt:SetTextColor(nameR, nameG, nameB, 1.0) end
         end
 
         -- Health Value & Secret-Safe Percent (Midnight 12.0 / Forever 16001 compatible)
@@ -1154,7 +1175,13 @@ do
         local cH, mH = SafeNum(rawH), SafeNum(rawMH)
         if uf.hpBar.SetMinMaxValues then pcall(uf.hpBar.SetMinMaxValues, uf.hpBar, 0, mH or rawMH or 100) end
         if uf.hpBar.SetValue then pcall(uf.hpBar.SetValue, uf.hpBar, cH or rawH or 0) end
-        if uf.hpBar.SetStatusBarColor then uf.hpBar:SetStatusBarColor(hpR, hpG, hpB, 0.96) end
+        if uf.hpBar.SetStatusBarColor then
+            local hpColKey = string.format("%.2f,%.2f", hpR, hpG)
+            if uf._hpColKey ~= hpColKey then
+                uf._hpColKey = hpColKey
+                uf.hpBar:SetStatusBarColor(hpR, hpG, hpB, 0.96)
+            end
+        end
         if dead then
             uf.hpValTxt:SetText("Мёртв")
             uf.hpPctTxt:SetText("0%")
