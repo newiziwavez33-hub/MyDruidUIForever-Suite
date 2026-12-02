@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: My Buffs Forever
+## Notes: Lightweight, customizable Buff & Debuff tracker in the MY Addons style.
+## Author: Oleg Ambroziev
+## Version: 0.2.0
+## IconTexture: Interface\AddOns\MyBuffsForever\Media\icon
+## OptionalDeps: MyDruidMacroForever
+## SavedVariables: MyBuffsForeverDB
+## SavedVariablesPerCharacter: MyBuffsForeverCharDB
+
+Utils.lua
+Locale.lua
+Theme.lua
+Core.lua
+AuraScanner.lua
+Filters.lua
+Timers.lua
+Icons.lua
+Bars.lua
+PanelBase.lua
+PlayerBuffs.lua
+PlayerDebuffs.lua
+TargetBuffs.lua
+TargetDebuffs.lua
+ExtraBars.lua
+Profiles.lua
+Settings.lua
+Commands.lua
+MinimapButton.lua

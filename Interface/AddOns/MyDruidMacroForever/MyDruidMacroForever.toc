@@ -1,0 +1,13 @@
+## Interface: 16001, 11508, 11509
+## Title: My Druid Macro Forever
+## Notes: Боевые и кастомные макро-панели друида с книгой заклинаний, 1..5 доп. рядами, баром энергии и проверкой биндов (/mdmf).
+## Category: Druid
+## Author: Antigravity
+## Version: 1.0.2
+## IconTexture: Interface\Icons\Ability_Druid_CatForm
+## OptionalDeps: Bartender4
+## SavedVariables: MyDruidMacroForeverDB, LookDruWarDB
+
+MyDruidMacroForever.lua
+UnitFrames.lua
+Nameplates.lua

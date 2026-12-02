@@ -1,0 +1,13 @@
+## Interface: 16001, 11508, 11509
+## Title: My Druid Quest Forever
+## Notes: Подробный стилизованный трекер списка заданий по зонам в единой теме сборки MY Forever (/mdq).
+## Author: Antigravity
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## SavedVariables: MyDruidQuestForeverDB
+
+Theme.lua
+Core.lua
+Tracker.lua
+Settings.lua
+Minimap.lua

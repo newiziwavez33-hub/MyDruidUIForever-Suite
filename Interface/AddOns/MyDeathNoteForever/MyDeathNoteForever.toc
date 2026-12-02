@@ -1,0 +1,18 @@
+## Interface: 16001, 11508, 11509
+## Title: My Death Note Forever
+## Notes: Личная книга PvP-врагов и убийц: отслеживание, авто-осмотр GS/iLvl, заметки, карта мира, история убийц и баннеры угроз (/mdn).
+## Category: PvP
+## Author: Antigravity
+## Version: 1.0.3
+## IconTexture: Interface\AddOns\MyDeathNoteForever\Textures\UI\Brand_Icon
+## OptionalDeps: TipTacTalents, TipTac, OpenMap, EllesmereUIMinimap
+## SavedVariables: MyDeathNoteForeverDB, EyeOfGodDB, EyeOfOgdDB
+
+Core.lua
+Tracking.lua
+AlertsAndCombat.lua
+WorldMap.lua
+MinimapAndRadar.lua
+KillersWindow.lua
+MainUI.lua
+EventsAndAPI.lua

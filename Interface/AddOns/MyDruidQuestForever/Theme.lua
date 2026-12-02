@@ -1,0 +1,207 @@
+local addonName, MDQ = ...
+
+local Theme = {}
+MDQ.Theme = Theme
+
+local MEDIA_BASE = "Interface\\AddOns\\" .. (addonName or "MyDruidQuestForever") .. "\\Media\\"
+local TEX_WHITE = "Interface\\Buttons\\WHITE8X8"
+local BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
+
+MDQ.MEDIA = {
+    foreverBg  = MEDIA_BASE .. "UI\\mdnf-bg-forever.png",
+    circleMask = MEDIA_BASE .. "UI\\Circle_Mask.tga",
+    close      = MEDIA_BASE .. "UI\\close.png",
+    chevron    = MEDIA_BASE .. "UI\\chevron.png",
+    resize     = MEDIA_BASE .. "UI\\resize.png",
+    list       = MEDIA_BASE .. "UI\\list.png",
+    settings   = MEDIA_BASE .. "UI\\settings.png",
+    fontMed    = MEDIA_BASE .. "Fonts\\FiraSans_Medium.ttf",
+    fontBold   = MEDIA_BASE .. "Fonts\\FiraSans_Bold.ttf",
+}
+
+Theme.TEX_WHITE = TEX_WHITE
+Theme.BACKDROP_TEMPLATE = BACKDROP_TEMPLATE
+
+Theme.PALETTE = {
+    bgWindow = { 0.055, 0.071, 0.102, 0.94 },
+    bgWell   = { 0.031, 0.039, 0.063, 0.94 },
+    bgTile   = { 0.068, 0.086, 0.125, 0.92 },
+    border   = { 0.720, 0.780, 0.920, 0.20 },
+    amber    = { 0.863, 0.655, 0.498, 1.00 },
+    crimson  = { 0.788, 0.298, 0.341, 1.00 },
+    emerald  = { 0.220, 0.780, 0.480, 1.00 },
+    textMain = { 0.960, 0.970, 0.990, 1.00 },
+    textDim  = { 0.820, 0.855, 0.920, 0.66 },
+}
+
+Theme.PRESET_ORDER = { "obsidian", "feral_cat", "emerald_dream", "moon_guardian" }
+Theme.PRESETS = {
+    obsidian = {
+        id = "obsidian", name = "Obsidian Amber (Forever)",
+        bg = { 0.042, 0.054, 0.082 }, edge = { 0.863, 0.655, 0.498 }, accent = { 0.96, 0.82, 0.48 },
+    },
+    feral_cat = {
+        id = "feral_cat", name = "Когтистый Хищник (Бронза)",
+        bg = { 0.068, 0.040, 0.024 }, edge = { 0.800, 0.560, 0.250 }, accent = { 0.98, 0.78, 0.40 },
+    },
+    emerald_dream = {
+        id = "emerald_dream", name = "Изумрудный Сон (Нефрит)",
+        bg = { 0.032, 0.072, 0.048 }, edge = { 0.340, 0.800, 0.520 }, accent = { 0.42, 0.95, 0.64 },
+    },
+    moon_guardian = {
+        id = "moon_guardian", name = "Страж Луны (Элуна)",
+        bg = { 0.038, 0.052, 0.094 }, edge = { 0.560, 0.720, 0.960 }, accent = { 0.68, 0.84, 1.00 },
+    },
+}
+
+Theme.VARIANTS = {
+    slate = {
+        bg  = { 0.078, 0.098, 0.140, 0.95 }, bdr  = { 0.800, 0.850, 0.960, 0.24 },
+        hBg = { 0.125, 0.155, 0.220, 0.99 }, hBdr = { 0.880, 0.920, 1.000, 0.48 },
+        txt = { 0.960, 0.970, 0.990, 0.96 },
+    },
+    amber = {
+        bg  = { 0.840, 0.630, 0.470, 1.00 }, bdr  = { 0.960, 0.790, 0.650, 1.00 },
+        hBg = { 0.920, 0.720, 0.560, 1.00 }, hBdr = { 1.000, 0.880, 0.760, 1.00 },
+        txt = { 0.055, 0.071, 0.102, 1.00 },
+    },
+    bronze = {
+        bg  = { 0.160, 0.125, 0.100, 0.96 }, bdr  = { 0.863, 0.655, 0.498, 0.65 },
+        hBg = { 0.220, 0.170, 0.130, 0.99 }, hBdr = { 0.940, 0.740, 0.580, 0.92 },
+        txt = { 0.960, 0.860, 0.760, 1.00 },
+    },
+    emerald = {
+        bg  = { 0.075, 0.185, 0.130, 0.95 }, bdr  = { 0.220, 0.760, 0.500, 0.68 },
+        hBg = { 0.100, 0.240, 0.170, 0.99 }, hBdr = { 0.300, 0.880, 0.620, 0.94 },
+        txt = { 0.860, 0.980, 0.920, 1.00 },
+    },
+    crimson = {
+        bg  = { 0.220, 0.082, 0.095, 0.95 }, bdr  = { 0.820, 0.280, 0.320, 0.68 },
+        hBg = { 0.300, 0.110, 0.128, 0.99 }, hBdr = { 0.960, 0.400, 0.440, 0.94 },
+        txt = { 1.000, 0.910, 0.920, 1.00 },
+    },
+}
+
+function Theme.ApplyFont(fs, weight, size, flags)
+    if not fs or not fs.SetFont then return end
+    local path = (weight == "bold") and MDQ.MEDIA.fontBold or MDQ.MEDIA.fontMed
+    local sz = size and math.floor(size + 0.5) or 11.5
+    local ok = pcall(fs.SetFont, fs, path, sz, flags or "")
+    if not ok then
+        pcall(fs.SetFont, fs, STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", sz, flags or "")
+    end
+    if not flags or flags == "" then
+        if fs.SetShadowOffset then pcall(fs.SetShadowOffset, fs, 1, -1) end
+        if fs.SetShadowColor then pcall(fs.SetShadowColor, fs, 0, 0, 0, 0.85) end
+    end
+end
+
+function Theme.ApplyBackdrop(frame, bgR, bgG, bgB, bgA, bR, bG, bB, bA, edgeSize)
+    if not frame or not frame.SetBackdrop then return end
+    frame:SetBackdrop({
+        bgFile   = TEX_WHITE,
+        edgeFile = TEX_WHITE,
+        tile     = false,
+        edgeSize = edgeSize or 1,
+        insets   = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    if frame.SetBackdropColor then frame:SetBackdropColor(bgR, bgG, bgB, bgA or 0.94) end
+    if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(bR, bG, bB, bA or 0.24) end
+end
+
+function Theme.ApplyGlassSkin(frame, cropRightOnly)
+    if not frame then return end
+    local p = Theme.PALETTE
+    Theme.ApplyBackdrop(frame, p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 1.00, p.border[1], p.border[2], p.border[3], 0.24, 1)
+    if frame.SetToplevel then pcall(frame.SetToplevel, frame, true) end
+    if frame.HookScript and not frame._mdqRaiseHooked then
+        frame._mdqRaiseHooked = true
+        frame:HookScript("OnMouseDown", function(self)
+            if self.Raise then pcall(self.Raise, self) end
+        end)
+        frame:HookScript("OnShow", function(self)
+            if self.Raise then pcall(self.Raise, self) end
+        end)
+    end
+    if frame.CreateTexture and not frame._mdqGlassApplied then
+        frame._mdqGlassApplied = true
+        local solid = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+        solid:SetPoint("TOPLEFT", 1, -1)
+        solid:SetPoint("BOTTOMRIGHT", -1, 1)
+        if solid.SetColorTexture then
+            solid:SetColorTexture(0.042, 0.054, 0.082, 1.00)
+        else
+            solid:SetTexture(TEX_WHITE)
+            if solid.SetVertexColor then solid:SetVertexColor(0.042, 0.054, 0.082, 1.00) end
+        end
+        local bg = frame:CreateTexture(nil, "BACKGROUND", nil, 0)
+        bg:SetAllPoints(frame)
+        bg:SetTexture(MDQ.MEDIA.foreverBg)
+        if cropRightOnly and bg.SetTexCoord then
+            bg:SetTexCoord(0.2291, 1.0, 0.0, 1.0)
+        elseif bg.SetTexCoord then
+            bg:SetTexCoord(0, 1, 0, 1)
+        end
+    end
+end
+
+function Theme.CreatePillBtn(parent, opts, onClick)
+    opts = opts or {}
+    local b = CreateFrame("Button", nil, parent, BACKDROP_TEMPLATE)
+    b:SetSize(opts.width or 90, opts.height or 24)
+    b._variant = opts.variant or "slate"
+    b._fontSize = opts.fontSize or 10.5
+    b._weight = opts.fontWeight or "semibold"
+
+    local fs = b:CreateFontString(nil, "OVERLAY")
+    Theme.ApplyFont(fs, b._weight, b._fontSize)
+    fs:SetPoint("CENTER", 0, 0)
+    fs:SetText(opts.text or "")
+    b.label = fs
+
+    local function Paint(hovered)
+        local v = Theme.VARIANTS[b._variant or "slate"] or Theme.VARIANTS.slate
+        local bg = hovered and v.hBg or v.bg
+        local bdr = hovered and v.hBdr or v.bdr
+        Theme.ApplyBackdrop(b, bg[1], bg[2], bg[3], bg[4], bdr[1], bdr[2], bdr[3], bdr[4], 1)
+        if b.label then b.label:SetTextColor(v.txt[1], v.txt[2], v.txt[3], v.txt[4]) end
+    end
+
+    function b:SetVariant(variant)
+        self._variant = variant or "slate"
+        Paint(self._hovered)
+    end
+    function b:SetPillText(txt)
+        if self.label then self.label:SetText(txt or "") end
+    end
+
+    b:SetScript("OnEnter", function(self) self._hovered = true; Paint(true) end)
+    b:SetScript("OnLeave", function(self) self._hovered = false; Paint(false) end)
+    if onClick then b:SetScript("OnClick", onClick) end
+    Paint(false)
+    return b
+end
+
+function Theme.CreateCloseBtn(parent, size, onClick)
+    local b = CreateFrame("Button", nil, parent, BACKDROP_TEMPLATE)
+    b:SetSize(size or 22, size or 22)
+    local icon = b:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(11, 11)
+    icon:SetPoint("CENTER")
+    icon:SetTexture(MDQ.MEDIA.close)
+
+    local function Paint(hovered)
+        if hovered then
+            Theme.ApplyBackdrop(b, 0.30, 0.10, 0.12, 0.95, 0.92, 0.36, 0.40, 0.85, 1)
+            icon:SetVertexColor(1, 0.92, 0.92, 1)
+        else
+            Theme.ApplyBackdrop(b, 0.08, 0.10, 0.14, 0.90, 0.72, 0.78, 0.92, 0.22, 1)
+            icon:SetVertexColor(0.84, 0.88, 0.96, 0.82)
+        end
+    end
+    b:SetScript("OnEnter", function(self) Paint(true) end)
+    b:SetScript("OnLeave", function(self) Paint(false) end)
+    b:SetScript("OnClick", onClick or function() if parent and parent.Hide then parent:Hide() end end)
+    Paint(false)
+    return b
+end
