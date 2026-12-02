@@ -72,13 +72,22 @@ local function UpdateWidgetTimer(widget, entry, now)
         return false
     end
 
+    -- Иконок в рейде может быть несколько десятков, и таймер тикает 4–10 раз
+    -- в секунду. Текст меняется только когда меняется отображаемое значение,
+    -- поэтому пишем его лишь при реальном изменении строки/цвета.
     if widget.timerText then
-        widget.timerText:SetText(Utils.FormatTime(remaining))
+        local text = Utils.FormatTime(remaining)
         local warnColor = GetThresholdColor(remaining)
-        if warnColor then
-            widget.timerText:SetTextColor(warnColor.r, warnColor.g, warnColor.b, 1)
-        else
-            widget.timerText:SetTextColor(1, 1, 1, 1)
+        local cr, cg, cb = 1, 1, 1
+        if warnColor then cr, cg, cb = warnColor.r, warnColor.g, warnColor.b end
+        local colKey = cr .. ":" .. cg .. ":" .. cb
+        if widget._timerText ~= text then
+            widget._timerText = text
+            widget.timerText:SetText(text)
+        end
+        if widget._timerCol ~= colKey then
+            widget._timerCol = colKey
+            widget.timerText:SetTextColor(cr, cg, cb, 1)
         end
     end
 
@@ -91,7 +100,18 @@ local function UpdateWidgetTimer(widget, entry, now)
     end
 
     if widget.UpdateThresholdColor then
-        widget:UpdateThresholdColor(remaining, GetThresholdColor(remaining))
+        -- Пороговая рамка/подсветка тоже пересчитывается только при смене порога
+        local band = (remaining <= MBF.db.timers.thresholdShort and 1)
+                  or (remaining <= MBF.db.timers.thresholdMedium and 2)
+                  or (remaining <= MBF.db.timers.thresholdLong and 3) or 4
+        if widget._thrBand ~= band then
+            widget._thrBand = band
+            local c = GetThresholdColor(remaining)
+            -- Выход из «предупреждающего» диапазона возвращает базовый цвет
+            -- бара/рамки, а он хранится в самом виджете — поэтому при band=4
+            -- просто передаём nil, виджет подставит baseBarColor.
+            widget:UpdateThresholdColor(remaining, c)
+        end
     end
 
     return true
