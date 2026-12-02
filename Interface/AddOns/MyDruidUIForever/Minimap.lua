@@ -49,22 +49,61 @@ local function UpdateMinimapPosition(btn, angle)
     btn:SetPoint("CENTER", Minimap, "CENTER", math.cos(rad) * radius, math.sin(rad) * radius)
 end
 
+local function SkinCollectedButton(btn)
+    if not btn or btn._mduSkinned then return end
+    btn._mduSkinned = true
+    if btn.GetRegions then
+        for _, reg in ipairs({ btn:GetRegions() }) do
+            if reg and reg.GetObjectType and reg:GetObjectType() == "Texture" then
+                local tex = reg.GetTexture and tostring(reg:GetTexture() or "") or ""
+                if reg ~= btn.icon and (tex:find("TrackingBorder") or tex:find("Minimap%-Background") or tex:find("Border")) then
+                    if reg.SetAlpha then pcall(reg.SetAlpha, reg, 0) end
+                    if reg.Hide then pcall(reg.Hide, reg) end
+                end
+            end
+        end
+    end
+    if btn.icon then
+        if btn.icon.ClearAllPoints and btn.icon.SetPoint then
+            btn.icon:ClearAllPoints()
+            btn.icon:SetPoint("TOPLEFT", btn, "TOPLEFT", 4, -4)
+            btn.icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -4, 4)
+        end
+        if btn.icon.SetTexCoord then pcall(btn.icon.SetTexCoord, btn.icon, 0.08, 0.92, 0.08, 0.92) end
+    end
+    if btn.SetBackdrop then
+        Theme.ApplyBackdrop(btn, 0.068, 0.086, 0.125, 0.96, 0.863, 0.655, 0.498, 0.48, 1)
+    elseif btn.CreateTexture and not btn._mduTileBg then
+        local bg = btn:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetTexture(Theme.TEX_WHITE)
+        bg:SetVertexColor(0.068, 0.086, 0.125, 0.96)
+        btn._mduTileBg = bg
+        local bdr = btn:CreateTexture(nil, "BORDER")
+        bdr:SetPoint("TOPLEFT", -1, 1)
+        bdr:SetPoint("BOTTOMRIGHT", 1, -1)
+        bdr:SetTexture(Theme.TEX_WHITE)
+        bdr:SetVertexColor(0.863, 0.655, 0.498, 0.48)
+        btn._mduTileBdr = bdr
+    end
+end
+
 local function LayoutDrawer()
     if not drawerFrame then return end
     local visibleList = {}
     for _, btn in ipairs(collectedButtons) do
-        if btn and not btn._mduSuiteHidden then
+        if btn and not btn._mduSuiteHidden and (not btn.IsShown or btn:IsShown()) then
             table.insert(visibleList, btn)
         end
     end
     local count = #visibleList
     local cols = math.max(1, math.min(4, count))
-    local rows = math.max(1, math.ceil(math.max(1, count) / 4))
+    local rows = math.max(1, math.ceil(math.max(1, count) / cols))
     local cell = 30
     local gap = 6
     local pad = 10
-    local w = math.max(136, pad * 2 + cols * cell + (cols - 1) * gap)
-    local h = 28 + pad + rows * cell + (rows - 1) * gap + pad
+    local w = math.max(146, pad * 2 + cols * cell + (cols - 1) * gap)
+    local h = 30 + pad + rows * cell + (rows - 1) * gap + pad
     drawerFrame:SetSize(w, h)
 
     if count == 0 then
@@ -72,15 +111,15 @@ local function LayoutDrawer()
     else
         if drawerFrame._emptyTxt then drawerFrame._emptyTxt:Hide() end
         for i, btn in ipairs(visibleList) do
-            local col = (i - 1) % 4
-            local row = math.floor((i - 1) / 4)
+            local col = (i - 1) % cols
+            local row = math.floor((i - 1) / cols)
             btn._mduPlacing = true
             if btn.SetParent then pcall(btn.SetParent, btn, drawerFrame) end
             if btn.ClearAllPoints then btn:ClearAllPoints() end
-            if btn.SetPoint then btn:SetPoint("TOPLEFT", drawerFrame, "TOPLEFT", pad + col * (cell + gap), -28 - row * (cell + gap)) end
+            if btn.SetPoint then btn:SetPoint("TOPLEFT", drawerFrame, "TOPLEFT", pad + col * (cell + gap), -30 - row * (cell + gap)) end
             if btn.SetSize then btn:SetSize(cell, cell) end
             if btn.SetAlpha then pcall(btn.SetAlpha, btn, 1) end
-            if btn.Show then pcall(btn.Show, btn) end
+            SkinCollectedButton(btn)
             btn._mduPlacing = nil
         end
     end
@@ -114,18 +153,16 @@ function MDU.CollectMinimapButtons()
         if not p or not p.GetChildren then return end
         local children = { p:GetChildren() }
         for _, child in ipairs(children) do
-            if child and not seen[child] then
+            if child and not seen[child] and child ~= Minimap.ZoomIn and child ~= Minimap.ZoomOut then
                 seen[child] = true
                 local name = child.GetName and child:GetName() or nil
                 local objType = child.GetObjectType and child:GetObjectType() or ""
-                if objType == "Button" and (not name or not IGNORE_MINIMAP_CHILDREN[name]) then
-                    if not name or not SUITE_BUTTONS[name] then
-                        if name and (name:find("^LibDBIcon10_") or name:find("Minimap") or name:find("Button") or name:find("Btn")) then
-                            table.insert(candidates, child)
-                        elseif not name and child.HasScript and child:HasScript("OnClick") then
-                            table.insert(candidates, child)
-                        end
+                if objType == "Button" and name and not IGNORE_MINIMAP_CHILDREN[name] and not SUITE_BUTTONS[name] then
+                    if name:find("^LibDBIcon10_") or name:find("Minimap") or name:find("Button") or name:find("Btn") then
+                        table.insert(candidates, child)
                     end
+                elseif objType == "Button" and not name and child.dataObject then
+                    table.insert(candidates, child)
                 end
             end
         end
