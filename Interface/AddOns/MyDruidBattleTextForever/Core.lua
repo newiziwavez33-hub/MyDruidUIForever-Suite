@@ -110,9 +110,10 @@ MDBT.eventFrame = evFrame
 evFrame:RegisterEvent("ADDON_LOADED")
 evFrame:RegisterEvent("PLAYER_LOGIN")
 evFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-evFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+pcall(evFrame.RegisterEvent, evFrame, "UNIT_COMBAT")
+pcall(evFrame.RegisterEvent, evFrame, "UNIT_SPELLCAST_SUCCEEDED")
 
-evFrame:SetScript("OnEvent", function(_, event, arg1, ...)
+evFrame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4, arg5)
     if event == "ADDON_LOADED" and arg1 == addonName then
         MDBT.InitDB()
     elseif event == "PLAYER_LOGIN" then
@@ -123,9 +124,13 @@ evFrame:SetScript("OnEvent", function(_, event, arg1, ...)
         MDBT.PrintMsg("Боевой текст загружен. Настройки: /mdbt")
     elseif event == "PLAYER_ENTERING_WORLD" then
         MDBT.SuppressBlizzardFCT()
-    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-        if MDBT.OnCombatLogEvent then
-            MDBT.OnCombatLogEvent(arg1, ...)
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if MDBT.OnSpellcastSucceeded then
+            MDBT.OnSpellcastSucceeded(arg1, arg2, arg3)
+        end
+    elseif event == "UNIT_COMBAT" then
+        if MDBT.OnUnitCombat then
+            MDBT.OnUnitCombat(arg1, arg2, arg3, arg4, arg5)
         end
     end
 end)

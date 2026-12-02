@@ -233,6 +233,62 @@ function MDBT.RefreshLanes()
     end
 end
 
+local lastPlayerSpellIcon = nil
+local lastPlayerSpellTime = 0
+
+local function IsSecretVal(v)
+    return _G.issecretvalue and _G.issecretvalue(v) or false
+end
+
+function MDBT.OnSpellcastSucceeded(unit, _, spellId)
+    if IsSecretVal(unit) or unit ~= "player" then return end
+    if spellId and not IsSecretVal(spellId) then
+        local tex = GetSpellIconSafe(spellId)
+        if tex then
+            lastPlayerSpellIcon = tex
+            lastPlayerSpellTime = GetTime and GetTime() or 0
+        end
+    end
+end
+
+function MDBT.OnUnitCombat(unitTarget, action, descriptor, damage, damageType)
+    local db = MDBT.InitDB()
+    if db.enabled == false then return end
+    if IsSecretVal(unitTarget) then return end
+    if unitTarget ~= "player" and unitTarget ~= "target" then return end
+
+    local isIncoming = (unitTarget == "player")
+    local act = (not IsSecretVal(action)) and tostring(action or "") or ""
+    local desc = (not IsSecretVal(descriptor)) and tostring(descriptor or "") or ""
+    local dmg = (not IsSecretVal(damage)) and tonumber(damage) or 0
+    local school = (not IsSecretVal(damageType)) and tonumber(damageType) or 1
+    local isCrit = (desc == "CRITICAL")
+
+    local iconTex = nil
+    if not isIncoming and lastPlayerSpellIcon and ((GetTime and GetTime() or 0) - lastPlayerSpellTime) <= 1.5 then
+        iconTex = lastPlayerSpellIcon
+    end
+
+    if act == "WOUND" or act == "ENVIRONMENTAL" then
+        if dmg > 0 then
+            local col = GetSchoolColor(school, isIncoming, false)
+            local txt = (isIncoming and "-" or "") .. FormatNum(dmg) .. (isCrit and "!" or "")
+            SpawnText(isIncoming, txt, col, isCrit, iconTex)
+        end
+    elseif act == "HEAL" and db.showHealing ~= false then
+        if dmg > 0 then
+            local col = GetSchoolColor(school, isIncoming, true)
+            local txt = "+" .. FormatNum(dmg) .. (isCrit and "!" or "")
+            SpawnText(isIncoming, txt, col, isCrit, iconTex)
+        end
+    elseif act ~= "" and db.showMisses ~= false then
+        local label = MISS_RU[act]
+        if label then
+            SpawnText(isIncoming, label, { 0.72, 0.78, 0.88 }, false, iconTex)
+        end
+    end
+end
+
 function MDBT.OnCombatLogEvent(...)
     local db = MDBT.InitDB()
     if db.enabled == false then return end
