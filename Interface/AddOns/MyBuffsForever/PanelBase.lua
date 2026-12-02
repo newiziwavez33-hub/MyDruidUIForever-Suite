@@ -198,7 +198,7 @@ function PanelBase:Create(opts)
     if MBF.Theme then MBF.Theme.ApplyFont(dragLabel, "bold", 10) else dragLabel:SetFont(MBF.DEFAULT_FONT, 10, "OUTLINE") end
     dragLabel:SetTextColor(0.99, 0.90, 0.76, 1)
     dragLabel:SetPoint("CENTER", 0, 0)
-    dragLabel:SetText("≡ " .. tostring(opts.title))
+    dragLabel:SetText(":: " .. tostring(opts.title))
     dragLabel:Hide()
     frame.dragLabel = dragLabel
 

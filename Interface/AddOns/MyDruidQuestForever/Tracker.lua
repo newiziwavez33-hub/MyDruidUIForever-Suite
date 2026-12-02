@@ -554,7 +554,7 @@ function MDQ.RefreshTracker()
                                 GameTooltip:AddLine("- " .. oo.text, 0.92, 0.94, 0.98)
                             end
                         end
-                        GameTooltip:AddLine("ЛКМ: Открыть в журнале · Shift+ЛКМ: Отслеживание", 0.65, 0.72, 0.82)
+                        GameTooltip:AddLine("ЛКМ: Открыть в журнале | Shift+ЛКМ: Отслеживание", 0.65, 0.72, 0.82)
                         GameTooltip:Show()
                     end)
                     qRow:SetScript("OnLeave", function()

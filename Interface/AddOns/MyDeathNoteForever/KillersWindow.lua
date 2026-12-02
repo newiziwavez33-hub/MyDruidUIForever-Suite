@@ -330,12 +330,12 @@ do
 
                 local hex = CLASS_HEX[src.classFile or ""] or "ffffffff"
                 local kCnt = (entry and entry.killsOnMe) or rec.killsOnMe or 1
-                local cntBadge = (kCnt > 1) and (" |cffff5566×" .. kCnt .. "|r") or ""
+                local cntBadge = (kCnt > 1) and (" |cffff5566x" .. kCnt .. "|r") or ""
                 row.nameTxt:SetText("|c" .. hex .. (src.name or "?") .. "|r" .. cntBadge)
 
                 local locStr = rec.killZone or (entry and entry.zone) or "?"
                 local whenStr = FormatAgo(rec.killedAt)
-                row.locTxt:SetText("|cffeaeef8" .. locStr .. "|r  |cff8b95ab• " .. whenStr .. "|r")
+                row.locTxt:SetText("|cffeaeef8" .. locStr .. "|r  |cff8b95ab| " .. whenStr .. "|r")
             elseif row then
                 row.killerIdx = nil
                 row.killerKey = nil

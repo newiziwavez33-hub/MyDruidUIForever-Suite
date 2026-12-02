@@ -3178,7 +3178,7 @@ local function CreateBarSlotButton(spec, index)
         ApplyBarFiraFont(delTxt, 9, "bold")
         delTxt:SetPoint("CENTER", 0, 1)
         if delTxt.SetTextColor then delTxt:SetTextColor(1.0, 0.92, 0.92, 1.0) end
-        delTxt:SetText("×")
+        delTxt:SetText("x")
         delB:SetScript("OnClick", function()
             if MDM.DeleteBuiltinButton then MDM.DeleteBuiltinButton(b) end
         end)
@@ -5663,7 +5663,7 @@ OpenBindModal = function(slotId)
         hintTxt:SetJustifyH("CENTER")
         LDWTheme.ApplyFont(hintTxt, "regular", 11)
         hintTxt:SetTextColor(1, 1, 1, 0.65)
-        hintTxt:SetText("Нажмите любую клавишу (или Shift/Ctrl/Alt + клавиша)\n|cffdca77fESC — отмена   •   Backspace — очистить|r")
+        hintTxt:SetText("Нажмите любую клавишу (или Shift/Ctrl/Alt + клавиша)\n|cffdca77fESC — отмена   |   Backspace — очистить|r")
 
         local errTxt = f:CreateFontString(nil, "OVERLAY")
         errTxt:SetPoint("BOTTOM", 0, 14)
@@ -6420,7 +6420,7 @@ do
             rb._profileName = pname
             if pname then
                 local isAct = (pname == active)
-                rb.lbl:SetText((isAct and "|cff4ade80• |r|cffffffff" or "|cffcbd5e1") .. pname .. "|r")
+                rb.lbl:SetText((isAct and "|cff4ade80> |r|cffffffff" or "|cffcbd5e1") .. pname .. "|r")
                 local specInfo = ""
                 if type(db.specProfiles) == "table" then
                     for spIdx, spProf in pairs(db.specProfiles) do
@@ -8083,7 +8083,7 @@ RefreshBuilderUI = function()
     local page = f._bookPage or 1
     if page < 1 then page = 1 elseif page > totalPages then page = totalPages end
     f._bookPage = page
-    f.pageTxt:SetText(string.format("Стр. |cffdca77f%d|r из %d • найдено: %d", page, totalPages, totalSpells))
+    f.pageTxt:SetText(string.format("Стр. |cffdca77f%d|r из %d | найдено: %d", page, totalPages, totalSpells))
     if f.prevPgBtn and f.prevPgBtn.SetAlpha then f.prevPgBtn:SetAlpha(page > 1 and 1.0 or 0.42) end
     if f.nextPgBtn and f.nextPgBtn.SetAlpha then f.nextPgBtn:SetAlpha(page < totalPages and 1.0 or 0.42) end
 
@@ -8256,7 +8256,7 @@ OpenBuilderFrame = function(slotExtraIdx)
         sbT2:SetJustifyH("LEFT")
         if sbT2.SetWordWrap then sbT2:SetWordWrap(false) end
         LDWTheme.ApplyFont(sbT2, "semibold", 10.5)
-        sbT2:SetText("|cffdca77fFOREVER • v1.0.2|r")
+        sbT2:SetText("|cffdca77fFOREVER | v1.0.2|r")
         f.sbT2 = sbT2
 
         f.navTabs = {}
@@ -8885,10 +8885,10 @@ OpenBuilderFrame = function(slotExtraIdx)
         footDiv:SetHeight(1)
         if footDiv.SetColorTexture then footDiv:SetColorTexture(1, 1, 1, 0.09) else footDiv:SetTexture(TEX_WHITE) end
 
-        local nextPg = LDWTheme.CreatePillBtn(spellWell, { width = 72, height = 26, text = "След. →", variant = "slate", fontSize = 10.5 }, function()
+        local nextPg = LDWTheme.CreatePillBtn(spellWell, { width = 72, height = 26, text = "След. ->", variant = "slate", fontSize = 10.5 }, function()
             f._bookPage = (f._bookPage or 1) + 1; RefreshBuilderUI()
         end)
-        local prevPg = LDWTheme.CreatePillBtn(spellWell, { width = 72, height = 26, text = "← Пред.", variant = "slate", fontSize = 10.5 }, function()
+        local prevPg = LDWTheme.CreatePillBtn(spellWell, { width = 72, height = 26, text = "<- Пред.", variant = "slate", fontSize = 10.5 }, function()
             f._bookPage = math.max(1, (f._bookPage or 1) - 1); RefreshBuilderUI()
         end)
         nextPg:SetPoint("BOTTOMRIGHT", -10, 8)
@@ -8974,7 +8974,7 @@ OpenBuilderFrame = function(slotExtraIdx)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine("Размер окна книги (тяните угол)")
-            GameTooltip:AddLine("Двойной клик: сбросить к 980×640", 0.86, 0.65, 0.50)
+            GameTooltip:AddLine("Двойной клик: сбросить к 980x640", 0.86, 0.65, 0.50)
             GameTooltip:Show()
         end)
         resizeGrip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -9705,7 +9705,7 @@ SlashCmdList["LOOKDRUWAR"] = function(raw)
         db.locked = false
         if not (InCombatLockdown and InCombatLockdown()) then LayoutBar(db.size) end
         if RefreshSettingsUI then RefreshSettingsUI() end
-        PrintMsg("Панель разблокирована для перетаскивания (на кнопках доступен значок удаления [×]).")
+        PrintMsg("Панель разблокирована для перетаскивания (на кнопках доступен значок удаления [x]).")
     elseif cmd == "show" then
         if InCombatLockdown and InCombatLockdown() then
             PrintMsg("Нельзя показать/скрыть в бою.")

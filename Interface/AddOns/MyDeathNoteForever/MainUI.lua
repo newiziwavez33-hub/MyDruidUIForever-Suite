@@ -397,7 +397,7 @@ do
             end
         end
         if guildsPopup.subTxt then
-            guildsPopup.subTxt:SetText(string.format(L("Отслеживается: |cffdca77f%d|r  •  авто-метка всех участников гильдии", "Tracked: |cffdca77f%d|r  •  auto-marks all guild members"), #list))
+            guildsPopup.subTxt:SetText(string.format(L("Отслеживается: |cffdca77f%d|r  |  авто-метка всех участников гильдии", "Tracked: |cffdca77f%d|r  |  auto-marks all guild members"), #list))
         end
         if guildsPopup.footerHint then
             guildsPopup.footerHint:SetText(L("Добавляйте враждебные гильдии для мгновенного оповещения", "Add hostile guilds for instant proximity alerts"))
@@ -930,7 +930,7 @@ do
                         subParts[1] = L("|cff8c8680Добавлен вручную|r", "|cff8c8680Added manually|r")
                     end
                 end
-                row.subTxt:SetText(table.concat(subParts, " • "))
+                row.subTxt:SetText(table.concat(subParts, " | "))
 
                 if entry.gearScore then
                     local ilvlPart = entry.avgILvl and ("\n|cff7cb6ff" .. entry.avgILvl .. " iLvl|r") or ""
@@ -1524,7 +1524,7 @@ do
         }, DoAddFromBox)
 
         UI.addTargetBtn = Theme.CreatePillBtn(addBar, {
-            height = 26, paddingX = 10, variant = "slate", text = L("← Цель", "← Target"), fontSize = 11
+            height = 26, paddingX = 10, variant = "slate", text = L("<- Цель", "<- Target"), fontSize = 11
         }, function()
             if not UnitExists or SafeBool(UnitExists("target")) ~= true or not UnitIsPlayer or SafeBool(UnitIsPlayer("target")) ~= true then
                 PrintMsg(L("Выберите игрока в цель, чтобы добавить его.", "Select a player target first."))
@@ -2321,7 +2321,7 @@ do
             UI.addBox._hint:SetText(L("Имя Фамилия...", "Player Name..."))
         end
         if UI.addBtn then UI.addBtn:SetPillText(L("+ Добавить", "+ Add"), true) end
-        if UI.addTargetBtn then UI.addTargetBtn:SetPillText(L("← Цель", "← Target"), true) end
+        if UI.addTargetBtn then UI.addTargetBtn:SetPillText(L("<- Цель", "<- Target"), true) end
         if UI.scanBtn then UI.scanBtn:SetPillText(L("Проверить (/who)", "Scan (/who)"), true) end
         if UI.sortBtn then UI.sortBtn:SetPillText(GetSortLabel(sortMode), false) end
         UpdateGuildsBadge()

@@ -1218,7 +1218,7 @@ function factionAlertState.EnsureSoloArrowFrame()
             infoParts[#infoParts + 1] = clsStr
         end
         if #infoParts > 0 then
-            self.infoLabel:SetText(table.concat(infoParts, " • "))
+            self.infoLabel:SetText(table.concat(infoParts, " | "))
             self.infoLabel:Show()
         else
             self.infoLabel:SetText("")
@@ -1232,7 +1232,7 @@ function factionAlertState.EnsureSoloArrowFrame()
             scorePart = string.format("  |cff94a3b8(|cffff5566-%d|r/|cff4ade80+%d|r)|r", entry.killsOnMe or 0, entry.myKills or 0)
         end
         if effGS then
-            local ilvlSuffix = effAil and (" |cff7cb6ff• " .. effAil .. " iLvl|r") or ""
+            local ilvlSuffix = effAil and (" |cff7cb6ff| " .. effAil .. " iLvl|r") or ""
             self.gsLabel:SetText("|cffdca77fGS " .. effGS .. "|r" .. ilvlSuffix .. scorePart)
             self.gsLabel:Show()
         elseif effAil then
@@ -1265,7 +1265,7 @@ function factionAlertState.EnsureSoloArrowFrame()
                 metaParts[#metaParts + 1] = "|cffdca77f" .. entry.note .. "|r"
             end
             if #metaParts > 0 then
-                self.metaLabel:SetText(table.concat(metaParts, " • "))
+                self.metaLabel:SetText(table.concat(metaParts, " | "))
                 self.metaLabel:Show()
             else
                 self.metaLabel:SetText("")
@@ -1570,9 +1570,9 @@ local function TriggerHostileFactionBanner(opts)
         do
             local hex = CLASS_HEX[cls or ""] or "ffff9933"
             local clsDisp = GetLocalizedClassDisplay(cls)
-            local clsTag = clsDisp and (" • |c" .. hex .. clsDisp .. "|r") or ""
+            local clsTag = clsDisp and (" | |c" .. hex .. clsDisp .. "|r") or ""
             local specTag = effSpec and (" (" .. effSpec .. ")") or ""
-            local gsTag = (effGS and effGS > 0) and (" |cffdca77f• GS " .. effGS .. "|r") or ""
+            local gsTag = (effGS and effGS > 0) and (" |cffdca77f| GS " .. effGS .. "|r") or ""
             local guildTxt = effGuild and (" <" .. effGuild .. ">") or ""
             if alertFrame.ApplyFactionStyle then
                 alertFrame.ApplyFactionStyle(uFaction, cls, isUrgentPvP, alertKind, effRace, effSex, opts.unit)
@@ -2681,16 +2681,16 @@ local function ShowTestAlert(alertKind)
     alertFrame._stealthUntil = (kind == "stealth") and (now + 10.0) or nil
     if kind == "stealth" then
         alertFrame.title:SetText(L("|cffff3848ИНВИЗ РЯДОМ!|r ", "|cffff3848STEALTH NEARBY!|r ") .. "|c" .. CLASS_HEX.ROGUE .. sample.name .. "|r")
-        alertFrame.sub:SetText(L("Враг в инвизе (Незаметность) • ", "Enemy stealthed (Stealth) • ") .. "|c" .. CLASS_HEX.ROGUE .. L("Разбойник", "Rogue") .. "|r |cffdca77f• GS 1480|r — " .. sample.zone)
+        alertFrame.sub:SetText(L("Враг в инвизе (Незаметность) | ", "Enemy stealthed (Stealth) | ") .. "|c" .. CLASS_HEX.ROGUE .. L("Разбойник", "Rogue") .. "|r |cffdca77f| GS 1480|r — " .. sample.zone)
     elseif kind == "burst" then
         alertFrame.title:SetText(L("|cffff9922ОПАСНЫЙ БУРСТ!|r ", "|cffff9922DANGEROUS BURST!|r ") .. "|c" .. CLASS_HEX.WARRIOR .. sample.name .. "|r")
-        alertFrame.sub:SetText(L("Прожал КД: Безрассудство • ", "Used cooldown: Recklessness • ") .. "|c" .. CLASS_HEX.WARRIOR .. L("Воин", "Warrior") .. "|r |cffdca77f• GS 1520|r — " .. sample.zone)
+        alertFrame.sub:SetText(L("Прожал КД: Безрассудство | ", "Used cooldown: Recklessness | ") .. "|c" .. CLASS_HEX.WARRIOR .. L("Воин", "Warrior") .. "|r |cffdca77f| GS 1520|r — " .. sample.zone)
     elseif kind == "cast" then
         alertFrame.title:SetText(L("|cffff2255ВНИМАНИЕ КАСТ!|r ", "|cffff2255DANGER CAST!|r ") .. "|c" .. CLASS_HEX.MAGE .. sample.name .. "|r")
-        alertFrame.sub:SetText(L("Кастует: Превращение • ", "Casting: Polymorph • ") .. "|c" .. CLASS_HEX.MAGE .. L("Маг", "Mage") .. "|r |cffdca77f• GS 1490|r — " .. sample.zone)
+        alertFrame.sub:SetText(L("Кастует: Превращение | ", "Casting: Polymorph | ") .. "|c" .. CLASS_HEX.MAGE .. L("Маг", "Mage") .. "|r |cffdca77f| GS 1490|r — " .. sample.zone)
     else
         alertFrame.title:SetText(L("|cffff3848УГРОЗА! ВРАГ РЯДОМ:|r ", "|cffff3848THREAT! ENEMY NEARBY:|r ") .. "|c" .. CLASS_HEX.ROGUE .. "[60] " .. sample.name .. "|r |cffff4d4d[" .. L("Опасен", "Dangerous") .. "]|r")
-        alertFrame.sub:SetText(sample.zone .. " | |c" .. CLASS_HEX.ROGUE .. L("Разбойник", "Rogue") .. " (" .. L("Скрытность", "Subtlety") .. ")|r |cffdca77f• GS 1480|r — " .. L("Тестовое уведомление My Death Note Forever", "Test alert from My Death Note Forever"))
+        alertFrame.sub:SetText(sample.zone .. " | |c" .. CLASS_HEX.ROGUE .. L("Разбойник", "Rogue") .. " (" .. L("Скрытность", "Subtlety") .. ")|r |cffdca77f| GS 1480|r — " .. L("Тестовое уведомление My Death Note Forever", "Test alert from My Death Note Forever"))
     end
     alertFrame.hint:SetText(L("|cff9a90acЛКМ: список  |  ПКМ: отслеживать  |  Тащить: позиция|r", "|cff9a90acClick: list  |  Right-Click: track  |  Drag: move|r"))
     Theme.FitFontToWidth(alertFrame.title, 342, "bold", 16, 11.5, "OUTLINE")

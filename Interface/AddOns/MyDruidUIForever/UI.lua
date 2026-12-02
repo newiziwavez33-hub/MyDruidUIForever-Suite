@@ -404,15 +404,15 @@ function MDU.RefreshUI()
             row.toggleBtn:SetPillText("Нет")
             row.toggleBtn:SetVariant("slate")
         elseif enabled and loaded then
-            row.statusLbl:SetText("|cff38c77a[Включён · Загружен]|r")
+            row.statusLbl:SetText("|cff38c77a[Включён | Загружен]|r")
             row.toggleBtn:SetPillText("Выключить")
             row.toggleBtn:SetVariant("crimson")
         elseif enabled then
-            row.statusLbl:SetText("|cffdca77f[Включён · Нужен /reload]|r")
+            row.statusLbl:SetText("|cffdca77f[Включён | Нужен /reload]|r")
             row.toggleBtn:SetPillText("Выключить")
             row.toggleBtn:SetVariant("crimson")
         else
-            row.statusLbl:SetText(loaded and "|cffdca77f[Отключён · Нужен /reload]|r" or "|cffef4444[Отключён]|r")
+            row.statusLbl:SetText(loaded and "|cffdca77f[Отключён | Нужен /reload]|r" or "|cffef4444[Отключён]|r")
             row.toggleBtn:SetPillText("Включить")
             row.toggleBtn:SetVariant("emerald")
         end
@@ -499,7 +499,7 @@ local function CreateMainWindow()
     sbTitle1:SetPoint("TOP", catArt, "BOTTOM", 0, -4)
     f._sbTitle1 = sbTitle1
 
-    local sbTitle2 = CreateLabel(sb, "FOREVER · v" .. tostring(MDU.version), 9.5, Theme.PALETTE.amber, "bold")
+    local sbTitle2 = CreateLabel(sb, "FOREVER | v" .. tostring(MDU.version), 9.5, Theme.PALETTE.amber, "bold")
     sbTitle2:SetPoint("TOP", sbTitle1, "BOTTOM", 0, -2)
     f._sbTitle2 = sbTitle2
 

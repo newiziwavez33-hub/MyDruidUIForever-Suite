@@ -450,7 +450,7 @@ local function SyncBagsBar()
         bagsHolder = CreateFrame("Frame", "MyBuffsForeverBagsHolder", UIParent, BACKDROP_TEMPLATE)
         bagsHolder:SetSize(208, 44)
         bagsHolder:SetFrameStrata("LOW")
-        SetupDragBehavior(bagsHolder, "bagsPoint", { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -14, 14 }, "≡ " .. (MBF.L.EXTRABARS_GRIP_BAGS or "Сумки"))
+        SetupDragBehavior(bagsHolder, "bagsPoint", { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -14, 14 }, ":: " .. (MBF.L.EXTRABARS_GRIP_BAGS or "Сумки"))
         ApplySavedPoint(bagsHolder, "bagsPoint", bagsHolder._defaultPt)
     end
 
@@ -610,7 +610,7 @@ local function SyncMicroBar()
         microHolder = CreateFrame("Frame", "MyBuffsForeverMicroHolder", UIParent, BACKDROP_TEMPLATE)
         microHolder:SetSize(240, 40)
         microHolder:SetFrameStrata("LOW")
-        SetupDragBehavior(microHolder, "microPoint", { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -14, 86 }, "≡ " .. (MBF.L.EXTRABARS_GRIP_MICRO or "Меню"))
+        SetupDragBehavior(microHolder, "microPoint", { "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -14, 86 }, ":: " .. (MBF.L.EXTRABARS_GRIP_MICRO or "Меню"))
         ApplySavedPoint(microHolder, "microPoint", microHolder._defaultPt)
     end
 
@@ -777,7 +777,7 @@ local function UpdateXPBar()
         xpFrame = CreateFrame("Frame", "MyBuffsForeverXPBar", UIParent, BACKDROP_TEMPLATE)
         xpFrame:SetSize(380, 15)
         xpFrame:SetFrameStrata("LOW")
-        SetupDragBehavior(xpFrame, "xpPoint", { "BOTTOM", "UIParent", "BOTTOM", 0, 8 }, "≡ " .. (MBF.L.EXTRABARS_GRIP_XP or "Опыт"))
+        SetupDragBehavior(xpFrame, "xpPoint", { "BOTTOM", "UIParent", "BOTTOM", 0, 8 }, ":: " .. (MBF.L.EXTRABARS_GRIP_XP or "Опыт"))
         ApplySavedPoint(xpFrame, "xpPoint", xpFrame._defaultPt)
 
         local restBar = CreateFrame("StatusBar", nil, xpFrame)
@@ -862,8 +862,8 @@ local function UpdateXPBar()
             if xpFrame.fillBar.SetStatusBarColor then xpFrame.fillBar:SetStatusBarColor(0.62, 0.34, 0.88, 0.95) end
             xpFrame.restBar:Hide()
         end
-        local restStr = rested > 0 and string.format("  ·  Отдых +%s", CompactNum(rested)) or ""
-        xpFrame.txt:SetText(string.format("Ур. %d  ·  %s / %s (%.1f%%)%s", lvl, CompactNum(curXP), CompactNum(maxXP), pct, restStr))
+        local restStr = rested > 0 and string.format("  |  Отдых +%s", CompactNum(rested)) or ""
+        xpFrame.txt:SetText(string.format("Ур. %d  |  %s / %s (%.1f%%)%s", lvl, CompactNum(curXP), CompactNum(maxXP), pct, restStr))
         xpFrame._tipTitle = string.format("Опыт персонажа (Уровень %d)", lvl)
         xpFrame._tipLine1 = string.format("Текущий опыт: %d / %d (%.1f%%), осталось %s", curXP, maxXP, pct, CompactNum(maxXP - curXP))
         xpFrame._tipLine2 = rested > 0 and string.format("Бонус отдыха: +%s (%.0f%%)", CompactNum(rested), (rested / maxXP) * 100) or (repName and (repName .. ": " .. CompactNum(repCur) .. " / " .. CompactNum(repMax)) or nil)
@@ -876,7 +876,7 @@ local function UpdateXPBar()
         if xpFrame.fillBar.SetValue then xpFrame.fillBar:SetValue(repCur) end
         local pct = (repCur / repMax) * 100
         local stTxt = STANDING_RU[repStand] or ""
-        xpFrame.txt:SetText(string.format("%s (%s)  ·  %s / %s (%.0f%%)", repName, stTxt, CompactNum(repCur), CompactNum(repMax), pct))
+        xpFrame.txt:SetText(string.format("%s (%s)  |  %s / %s (%.0f%%)", repName, stTxt, CompactNum(repCur), CompactNum(repMax), pct))
         xpFrame._tipTitle = repName .. " (" .. stTxt .. ")"
         xpFrame._tipLine1 = string.format("Репутация: %d / %d (%.1f%%)", repCur, repMax, pct)
         xpFrame._tipLine2 = nil
@@ -886,7 +886,7 @@ local function UpdateXPBar()
         if xpFrame.fillBar.SetStatusBarColor then xpFrame.fillBar:SetStatusBarColor(edge[1], edge[2], edge[3], 0.45) end
         if xpFrame.fillBar.SetMinMaxValues then xpFrame.fillBar:SetMinMaxValues(0, 1) end
         if xpFrame.fillBar.SetValue then xpFrame.fillBar:SetValue(1) end
-        xpFrame.txt:SetText(string.format("Максимальный уровень (%d)  ·  Выберите репутацию", lvl))
+        xpFrame.txt:SetText(string.format("Максимальный уровень (%d)  |  Выберите репутацию", lvl))
         xpFrame._tipTitle = string.format("Уровень %d", lvl)
         xpFrame._tipLine1 = "Включите отображение репутации любой фракции для отслеживания на полосе."
         xpFrame._tipLine2 = nil

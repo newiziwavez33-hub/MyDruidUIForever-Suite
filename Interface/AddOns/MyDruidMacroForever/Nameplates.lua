@@ -707,7 +707,7 @@ do
             local mdnfApi = _G.MyDeathNoteForeverAPI
             local snap = (isPlayerUnit and mdnfApi and mdnfApi.GetEnemySnapshot) and mdnfApi.GetEnemySnapshot(u) or nil
             if snap and (snap.tracked or (snap.killsOnMe or 0) > 0 or (snap.myKills or 0) > 0) then
-                local tag = snap.tracked and "|cffff3b4e★ KOS|r" or "|cffdca77f⚔ Враг|r"
+                local tag = snap.tracked and "|cffff3b4e* KOS|r" or "|cffdca77f! Враг|r"
                 if (snap.killsOnMe or 0) > 0 or (snap.myKills or 0) > 0 then
                     tag = tag .. string.format(" |cff94a3b8(|cffff6677-%d|r/|cff4ade80+%d|r)|r", snap.killsOnMe or 0, snap.myKills or 0)
                 end
@@ -740,16 +740,16 @@ do
         local lvlStr = (uLvl and uLvl > 0) and tostring(uLvl) or "??"
         local lr, lg, lb = 0.96, 0.86, 0.48
         if uCls == "worldboss" then
-            lvlStr = lvlStr .. " ★★"
+            lvlStr = lvlStr .. " **"
             lr, lg, lb = 1.0, 0.36, 0.30
         elseif uCls == "rareelite" then
-            lvlStr = lvlStr .. "+★"
+            lvlStr = lvlStr .. "+*"
             lr, lg, lb = 0.84, 0.88, 1.0
         elseif uCls == "elite" then
             lvlStr = lvlStr .. "+"
             lr, lg, lb = 1.0, 0.82, 0.24
         elseif uCls == "rare" then
-            lvlStr = lvlStr .. "★"
+            lvlStr = lvlStr .. "*"
             lr, lg, lb = 0.80, 0.86, 0.98
         end
         if np.lvlTxt then
@@ -770,7 +770,7 @@ do
                 np.hpTxt:SetText("Мёртв")
             elseif cH and mH and mH > 0 then
                 local curS = (FormatCompactVal and FormatCompactVal(cH)) or tostring(cH)
-                np.hpTxt:SetText(string.format("%s · %.0f%%", curS, (cH / mH) * 100))
+                np.hpTxt:SetText(string.format("%s | %.0f%%", curS, (cH / mH) * 100))
             elseif UnitHealthPercent then
                 local okHP, hpPct
                 if CurveConstants and CurveConstants.ScaleTo100 then
