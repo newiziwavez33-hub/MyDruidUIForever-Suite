@@ -94,3 +94,4 @@ MyDeathNoteForever: enabled
 MyBuffsForever: enabled
 MyDruidUIForever: enabled
 MyDruidQuestForever: enabled
+MyDruidBattleTextForever: enabled

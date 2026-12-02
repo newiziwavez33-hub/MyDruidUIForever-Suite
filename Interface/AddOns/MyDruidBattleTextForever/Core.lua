@@ -1,0 +1,157 @@
+local addonName, MDBT = ...
+
+MDBT.version = "1.0.0"
+
+MDBT.DEFAULTS = {
+    enabled = true,
+    locked = true,
+    themePreset = "feral_cat",
+    fontSize = 18,
+    critScale = 1.35,
+    scrollSpeed = 1.0,
+    duration = 1.65,
+    alpha = 0.96,
+    showIcons = true,
+    showSpellName = false,
+    showHealing = true,
+    showMisses = true,
+    showDots = true,
+    suppressBlizzardFCT = true,
+    inPoint = { "CENTER", "UIParent", "CENTER", -250, 20 },
+    outPoint = { "CENTER", "UIParent", "CENTER", 250, 20 },
+    settingsPoint = nil,
+    minimap = { hide = false, angle = 225 },
+}
+
+function MDBT.PrintMsg(msg)
+    if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+        DEFAULT_CHAT_FRAME:AddMessage("|cffdca77f[MyDruidBattleTextForever]|r " .. tostring(msg or ""))
+    end
+end
+
+function MDBT.InitDB()
+    if type(_G.MyDruidBattleTextForeverDB) ~= "table" then
+        _G.MyDruidBattleTextForeverDB = {}
+    end
+    local db = _G.MyDruidBattleTextForeverDB
+    for k, v in pairs(MDBT.DEFAULTS) do
+        if db[k] == nil then
+            if type(v) == "table" then
+                local copy = {}
+                for tk, tv in pairs(v) do copy[tk] = tv end
+                db[k] = copy
+            else
+                db[k] = v
+            end
+        end
+    end
+    if type(db.inPoint) ~= "table" or type(db.inPoint[1]) ~= "string" then
+        db.inPoint = { "CENTER", "UIParent", "CENTER", -250, 20 }
+    end
+    if type(db.outPoint) ~= "table" or type(db.outPoint[1]) ~= "string" then
+        db.outPoint = { "CENTER", "UIParent", "CENTER", 250, 20 }
+    end
+    if type(db.minimap) ~= "table" then
+        db.minimap = { hide = false, angle = 225 }
+    end
+    MDBT.db = db
+    return db
+end
+
+function MDBT.SuppressBlizzardFCT()
+    local db = MDBT.InitDB()
+    local suppress = (db.enabled ~= false) and (db.suppressBlizzardFCT ~= false)
+    local val = suppress and "0" or "1"
+    if SetCVar then
+        for _, cvar in ipairs({
+            "floatingCombatTextCombatDamage",
+            "floatingCombatTextCombatHealing",
+            "floatingCombatTextCombatLogPeriodicSpells",
+            "floatingCombatTextPetMeleeDamage",
+            "floatingCombatTextPetSpellDamage",
+        }) do
+            pcall(SetCVar, cvar, val)
+        end
+    end
+end
+
+function MDBT.ApplyThemePreset(presetId)
+    local db = MDBT.InitDB()
+    if MDBT.Theme and MDBT.Theme.PRESETS and MDBT.Theme.PRESETS[presetId] then
+        db.themePreset = presetId
+    end
+    if MDBT.RefreshLanes then MDBT.RefreshLanes() end
+    if MDBT.RefreshSettings then MDBT.RefreshSettings() end
+end
+
+function MDBT.SetLocked(locked)
+    local db = MDBT.InitDB()
+    db.locked = (locked == true)
+    if MDBT.RefreshLanes then MDBT.RefreshLanes() end
+    if MDBT.RefreshSettings then MDBT.RefreshSettings() end
+end
+
+function MDBT.ResetPositions()
+    if InCombatLockdown and InCombatLockdown() then
+        MDBT.PrintMsg("Нельзя сбрасывать позиции в бою.")
+        return false
+    end
+    local db = MDBT.InitDB()
+    db.inPoint = { "CENTER", "UIParent", "CENTER", -250, 20 }
+    db.outPoint = { "CENTER", "UIParent", "CENTER", 250, 20 }
+    db.settingsPoint = nil
+    if MDBT.RefreshLanes then MDBT.RefreshLanes() end
+    MDBT.PrintMsg("Позиции левой и правой зон боевого текста сброшены.")
+    return true
+end
+
+local evFrame = CreateFrame("Frame", "MyDruidBattleTextForeverEventFrame")
+MDBT.eventFrame = evFrame
+evFrame:RegisterEvent("ADDON_LOADED")
+evFrame:RegisterEvent("PLAYER_LOGIN")
+evFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+evFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+
+evFrame:SetScript("OnEvent", function(_, event, arg1, ...)
+    if event == "ADDON_LOADED" and arg1 == addonName then
+        MDBT.InitDB()
+    elseif event == "PLAYER_LOGIN" then
+        MDBT.InitDB()
+        MDBT.SuppressBlizzardFCT()
+        if MDBT.EnsureMinimapButton then MDBT.EnsureMinimapButton() end
+        if MDBT.InitCombatText then MDBT.InitCombatText() end
+        MDBT.PrintMsg("Боевой текст загружен. Настройки: /mdbt")
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        MDBT.SuppressBlizzardFCT()
+    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
+        if MDBT.OnCombatLogEvent then
+            MDBT.OnCombatLogEvent(arg1, ...)
+        end
+    end
+end)
+
+SLASH_MYDRUIDBATTLETEXTFOREVER1 = "/mdbt"
+SLASH_MYDRUIDBATTLETEXTFOREVER2 = "/battletext"
+SlashCmdList["MYDRUIDBATTLETEXTFOREVER"] = function(msg)
+    local cmd = (msg or ""):match("^%s*(%S*)%s*$") or ""
+    cmd = string.lower(cmd)
+    if cmd == "test" then
+        if MDBT.RunTest then MDBT.RunTest() end
+    elseif cmd == "lock" then
+        local db = MDBT.InitDB()
+        MDBT.SetLocked(not (db.locked == true))
+        MDBT.PrintMsg(db.locked and "Зоны боевого текста закреплены." or "Зоны боевого текста разблокированы.")
+    elseif cmd == "reset" then
+        MDBT.ResetPositions()
+    else
+        if MDBT.ToggleSettings then MDBT.ToggleSettings() end
+    end
+end
+
+_G.MyDruidBattleTextForeverAPI = {
+    ToggleSettings   = function() return MDBT.ToggleSettings and MDBT.ToggleSettings() end,
+    RunTest          = function() return MDBT.RunTest and MDBT.RunTest() end,
+    SetLocked        = function(l) return MDBT.SetLocked(l) end,
+    ResetPositions   = function() return MDBT.ResetPositions() end,
+    ApplyThemePreset = function(id) return MDBT.ApplyThemePreset(id) end,
+}

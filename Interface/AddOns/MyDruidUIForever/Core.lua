@@ -99,6 +99,26 @@ MDU.MANAGED_ADDONS = {
         extraLabel = "Закрепить",
     },
     {
+        id = "MyDruidBattleTextForever",
+        title = "My Druid Battle Text Forever",
+        desc = "Стильный русифицированный боевой текст: получаемый урон слева от цели, наносимый справа.",
+        openSettings = function()
+            if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.ToggleSettings then
+                _G.MyDruidBattleTextForeverAPI.ToggleSettings()
+                return true
+            end
+            return false
+        end,
+        openExtra = function()
+            if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.RunTest then
+                _G.MyDruidBattleTextForeverAPI.RunTest()
+                return true
+            end
+            return false
+        end,
+        extraLabel = "Тест",
+    },
+    {
         id = "lookHerbal",
         title = "LookHerbal",
         desc = "Вспомогательный трекер сбора трав и маршрутов (если установлен в сборке).",
@@ -231,6 +251,9 @@ function MDU.ApplySuiteTheme(themeId)
     if _G.MyDruidQuestForeverAPI and _G.MyDruidQuestForeverAPI.ApplyThemePreset then
         pcall(_G.MyDruidQuestForeverAPI.ApplyThemePreset, themeId)
     end
+    if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.ApplyThemePreset then
+        pcall(_G.MyDruidBattleTextForeverAPI.ApplyThemePreset, themeId)
+    end
     MDU.PrintMsg("Единая тема сборки обновлена.")
     if MDU.RefreshUI then MDU.RefreshUI() end
 end
@@ -245,6 +268,9 @@ function MDU.SetAllUnlocked(unlocked)
     if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.SetExtraBarsLocked then
         pcall(_G.MyBuffsForeverAPI.SetExtraBarsLocked, not unlocked)
     end
+    if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.SetLocked then
+        pcall(_G.MyDruidBattleTextForeverAPI.SetLocked, not unlocked)
+    end
     MDU.PrintMsg(unlocked and "Панели разблокированы для перетаскивания." or "Позиции панелей закреплены.")
 end
 
@@ -257,6 +283,7 @@ function MDU.SuppressSuiteMinimapButtons()
         "MyDeathNoteForeverMinimapButton",
         "MyDruidQuestForeverMinimapBtn",
         "MyDruidQuestForeverMinimapButton",
+        "MyDruidBattleTextForeverMinimapBtn",
     }) do
         local btn = _G[btnName]
         if btn then

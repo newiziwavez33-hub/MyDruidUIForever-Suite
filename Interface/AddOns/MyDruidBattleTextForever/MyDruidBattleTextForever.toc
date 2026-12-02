@@ -1,0 +1,13 @@
+## Interface: 16001, 11508, 11509
+## Title: My Druid Battle Text Forever
+## Notes: Стильный русифицированный Combat Text в стиле WoW Forever: получаемый урон слева от цели, наносимый урон справа (/mdbt).
+## Author: Antigravity
+## Version: 1.0.0
+## IconTexture: Interface\Icons\Ability_Druid_FerociousBite
+## SavedVariables: MyDruidBattleTextForeverDB
+
+Theme.lua
+Core.lua
+CombatText.lua
+Settings.lua
+Minimap.lua
