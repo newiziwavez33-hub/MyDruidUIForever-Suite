@@ -4403,9 +4403,24 @@ do
         end
     end
 
+    -- Стоимость заклинания не меняется от тика к тику, а эта функция
+    -- вызывается для каждой из 91 кнопки несколько раз в секунду.
+    -- Кэшируем извлечённую стоимость: manaCost / hasOtherCost.
+    MDM._costCache = MDM._costCache or {}
+
     function MDM.IsSpellOutOfMana(spellRef)
         if not spellRef then return false end
+        local cached = MDM._costCache[spellRef]
+        if cached then
+            if cached.hasOtherCost then return false end
+            if cached.manaCost then
+                local curMana = UnitPower and SafeNum(UnitPower("player", 0))
+                return curMana ~= nil and curMana < cached.manaCost
+            end
+            -- кэш «стоимости нет» — сразу к проверке IsSpellUsable ниже
+        end
         local sawNonManaCost = false
+        local manaCost = nil
         local getCost = (C_Spell and C_Spell.GetSpellPowerCost) or GetSpellPowerCost
         if getCost then
             local okC, costs = pcall(getCost, spellRef)
@@ -4415,13 +4430,17 @@ do
                         local pType = SafeNum(ci.type)
                         local cVal = SafeNum(ci.cost) or SafeNum(ci.minCost)
                         if pType == 0 and cVal and cVal > 0 then
-                            local curMana = UnitPower and SafeNum(UnitPower("player", 0))
-                            if curMana ~= nil then
-                                return curMana < cVal
-                            end
+                            manaCost = cVal
                         elseif pType ~= nil and cVal and cVal > 0 then
                             sawNonManaCost = true
                         end
+                    end
+                end
+                MDM._costCache[spellRef] = { manaCost = manaCost, hasOtherCost = sawNonManaCost }
+                if manaCost then
+                    local curMana = UnitPower and SafeNum(UnitPower("player", 0))
+                    if curMana ~= nil then
+                        return curMana < manaCost
                     end
                 end
                 if sawNonManaCost then
@@ -9623,6 +9642,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
             MDM._pendingMacroApply = true
             return
         end
+        -- Стоимость заклинаний могла измениться (новый ранг, спей, уровень)
+        if MDM._costCache then wipe(MDM._costCache) end
         ScanPlayerSpellbook()
         UpgradeDBSpellRanks()
         ApplySecureMacro()
@@ -9755,6 +9776,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
             MDM._pendingSpecSwitch = true
             return
         end
+        if MDM._costCache then wipe(MDM._costCache) end
         if MDM.TryAutoSwitchBySpec then MDM.TryAutoSwitchBySpec() end
         ScanPlayerSpellbook()
         ApplySecureMacro()
