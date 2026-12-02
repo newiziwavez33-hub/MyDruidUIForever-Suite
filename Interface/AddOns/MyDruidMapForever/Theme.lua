@@ -30,6 +30,7 @@ Theme.PALETTE = {
     textDim  = { 0.820, 0.855, 0.920, 0.68 },
 }
 
+Theme.PRESET_ORDER = { "obsidian", "feral_cat", "emerald_dream", "moon_guardian", "nordrassil_bark", "sunwalker_grove", "frostmourne_ice", "blood_elf_ruby", "fel_legion" }
 Theme.PRESETS = {
     feral_cat = {
         label  = "Когтистый Хищник",
@@ -234,4 +235,103 @@ function Theme.CreateCloseBtn(parent, size, onClick)
     if onClick then b:SetScript("OnClick", onClick) end
     Paint(false)
     return b
+end
+
+
+--===========================================================================
+-- Единый движок тем MY Forever (SuiteThemes.lua): 9 общих тем сборки
+--===========================================================================
+do
+    local ST = MDMAP.SuiteThemes
+    if not ST then return end
+
+    local ORDER, PRESETS = {}, {}
+    for _, tid in ipairs(ST.ORDER) do
+        local th = ST.THEMES[tid]
+        if th then
+            ORDER[#ORDER + 1] = tid
+            PRESETS[tid] = {
+                id = th.id, label = th.name, name = th.name, desc = th.desc,
+                bg = { th.bg[1], th.bg[2], th.bg[3] },
+                edge = { th.edge[1], th.edge[2], th.edge[3] },
+                accent = { th.accent[1], th.accent[2], th.accent[3] },
+                wall = th.wall, deep = th.deep, well = th.well, tile = th.tile,
+                border = th.border, text = th.text, textDim = th.textDim,
+                glow = th.glow, artTint = th.artTint,
+                -- палитра старых виджетов (фон / кромка / ауры)
+                bgColor     = { r = th.wall[1], g = th.wall[2], b = th.wall[3], a = 0.94 },
+                borderColor = { r = th.edge[1], g = th.edge[2], b = th.edge[3], a = 1.00 },
+                buffColor   = { r = th.accent[1], g = th.accent[2], b = th.accent[3], a = 1.00 },
+                debuffColor = { r = 0.860, g = 0.240, b = 0.280, a = 1.00 },
+                ownColor    = { r = th.glow[1], g = th.glow[2], b = th.glow[3], a = 1.00 },
+            }
+        end
+    end
+    Theme.PRESET_ORDER = ORDER
+    Theme.PRESETS = PRESETS
+    Theme.SUITE_THEMES = PRESETS
+    Theme.SUITE_ORDER = ORDER
+
+    local function lerp(a, b, k) return a + (b - a) * k end
+    local function lighten(c, k)
+        return { lerp(c[1], 1, k), lerp(c[2], 1, k), lerp(c[3], 1, k), c[4] or 1 }
+    end
+
+    function Theme.ApplySuiteTheme(themeId)
+        local t = ST.Get(themeId or "obsidian")
+        if not t then return nil end
+        local p = Theme.PALETTE
+        p.bgWindow = { t.wall[1], t.wall[2], t.wall[3], p.bgWindow and p.bgWindow[4] or 1.00 }
+        p.bgWell   = { t.well[1], t.well[2], t.well[3], p.bgWell and p.bgWell[4] or 0.96 }
+        if p.bgTile then p.bgTile = { t.tile[1], t.tile[2], t.tile[3], p.bgTile[4] or 0.94 } end
+        p.border   = { t.border[1], t.border[2], t.border[3], p.border and p.border[4] or 0.18 }
+        p.amber    = { t.edge[1], t.edge[2], t.edge[3], 1.00 }
+        p.accent   = { t.accent[1], t.accent[2], t.accent[3], 1.00 }
+        p.textMain = { t.text[1], t.text[2], t.text[3], 1.00 }
+        p.textDim  = { t.textDim[1], t.textDim[2], t.textDim[3], p.textDim and p.textDim[4] or 0.64 }
+
+        local v = Theme.VARIANTS
+        if v and v.slate then
+            v.slate.bg   = { t.tile[1], t.tile[2], t.tile[3], 0.95 }
+            v.slate.bdr  = { t.border[1], t.border[2], t.border[3], math.max(0.22, t.border[4] or 0.22) }
+            v.slate.hBg  = { lighten(t.tile, 0.16)[1], lighten(t.tile, 0.16)[2], lighten(t.tile, 0.16)[3], 0.99 }
+            v.slate.hBdr = { lighten(t.border, 0.45)[1], lighten(t.border, 0.45)[2], lighten(t.border, 0.45)[3], 0.62 }
+            v.slate.txt  = { t.text[1], t.text[2], t.text[3], 0.96 }
+        end
+        if v and v.amber then
+            local h = lighten(t.edge, 0.22)
+            v.amber.bg, v.amber.bdr, v.amber.hBg = { t.edge[1], t.edge[2], t.edge[3], 1 }, { h[1], h[2], h[3], 1 }, { h[1], h[2], h[3], 1 }
+            v.amber.txt = { 0.055, 0.045, 0.035, 1 }
+        end
+        if v and v.bronze then
+            v.bronze.bg   = { t.wall[1] * 0.72, t.wall[2] * 0.72, t.wall[3] * 0.72, 0.96 }
+            v.bronze.bdr  = { t.edge[1], t.edge[2], t.edge[3], 0.62 }
+            v.bronze.hBg  = { t.wall[1], t.wall[2], t.wall[3], 0.99 }
+            v.bronze.hBdr = { lighten(t.edge, 0.22)[1], lighten(t.edge, 0.22)[2], lighten(t.edge, 0.22)[3], 0.92 }
+            v.bronze.txt  = { t.text[1], t.text[2], t.text[3], 1 }
+        end
+        Theme.activeTheme = t
+        Theme.activeThemeId = t.id
+        return t
+    end
+
+    Theme.ApplySuiteTheme("obsidian")
+end
+
+-- Тема применяется повторно после полной загрузки аддона (Theme.lua грузится первым)
+do
+    local ef = CreateFrame("Frame")
+    ef:RegisterEvent("ADDON_LOADED")
+    ef:SetScript("OnEvent", function(self, _, name)
+        if name ~= addonName then return end
+        self:UnregisterEvent("ADDON_LOADED")
+        -- берём сохранённую тему из БД аддона/сборки, иначе после /reload вернётся дефолт
+        if Theme.ApplySuiteTheme then
+            local d = _G.MyDruidMapForeverDB
+            local id = (d and d.suiteTheme) or (_G.MyDruidUIForeverDB and _G.MyDruidUIForeverDB.suiteTheme)
+                        or Theme.activeThemeId or "obsidian"
+            Theme.ApplySuiteTheme(id)
+        end
+        if Theme.RepaintAll then pcall(Theme.RepaintAll) end
+    end)
 end

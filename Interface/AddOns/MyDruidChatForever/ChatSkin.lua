@@ -175,6 +175,23 @@ local function SkinSingleChatFrame(idx)
         end)
     end
 
+    if idx == 1 and not cf._mdcUserPlacedHooked and cf.HookScript and cf.SetUserPlaced then
+        cf._mdcUserPlacedHooked = true
+        pcall(cf.SetUserPlaced, cf, false)
+    end
+
+    if idx == 1 and not cf._mdcSizeHooked and cf.HookScript then
+        cf._mdcSizeHooked = true
+        cf:HookScript("OnSizeChanged", function(self)
+            local h = chatChrome[1]
+            if h and self.GetPoint then
+                h:ClearAllPoints()
+                h:SetPoint("TOPLEFT", self, "TOPLEFT", -8, 26)
+                h:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", 8, -8)
+            end
+        end)
+    end
+
     if not cf._mdcAddMsgHooked and cf.AddMessage then
         cf._mdcAddMsgHooked = true
         local origAdd = cf.AddMessage
@@ -230,10 +247,11 @@ local function SkinSingleChatFrame(idx)
         dragBar:EnableMouse(true)
         dragBar:RegisterForDrag("LeftButton")
         dragBar:SetScript("OnDragStart", function()
-            if MDC.InitDB().locked ~= true and not (InCombatLockdown and InCombatLockdown()) and cf.StartMoving then
-                cf._mdcDragging = true
-                cf:StartMoving()
-            end
+            local db = MDC.InitDB()
+            if db.locked == true or (InCombatLockdown and InCombatLockdown()) then return end
+            if cf._mdcDragging then return end
+            cf._mdcDragging = true
+            if cf.StartMoving then pcall(cf.StartMoving, cf) end
         end)
         dragBar:SetScript("OnDragStop", function()
             if not cf._mdcDragging then return end
@@ -355,13 +373,19 @@ function MDC.RefreshChat()
             h:Show()
             local cf1 = _G.ChatFrame1
             if cf1 and not (InCombatLockdown and InCombatLockdown()) then
-                if _G.FCF_SetLocked then pcall(_G.FCF_SetLocked, cf1, db.locked == true) end
+                if db.locked == true and _G.FCF_SetLocked then
+                    pcall(_G.FCF_SetLocked, cf1, true)
+                elseif db.locked ~= true and _G.FCF_SetLocked then
+                    pcall(_G.FCF_SetLocked, cf1, false)
+                end
                 if type(db.chatSize) == "table" and tonumber(db.chatSize[1]) and tonumber(db.chatSize[2]) and cf1.SetSize then
                     cf1:SetSize(db.chatSize[1], db.chatSize[2])
                 end
                 if type(db.chatPoint) == "table" and type(db.chatPoint[1]) == "string" and cf1.ClearAllPoints and cf1.SetPoint then
                     cf1:ClearAllPoints()
                     cf1:SetPoint(db.chatPoint[1], _G[db.chatPoint[2]] or UIParent, db.chatPoint[3] or db.chatPoint[1], db.chatPoint[4] or 0, db.chatPoint[5] or 0)
+                    if cf1.SetUserPlaced then pcall(cf1.SetUserPlaced, cf1, false) end
+                    cf1._mdcApplied = true
                 end
             end
             if h._grip then

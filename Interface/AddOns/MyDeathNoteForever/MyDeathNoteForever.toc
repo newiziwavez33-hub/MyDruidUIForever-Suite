@@ -8,6 +8,7 @@
 ## OptionalDeps: TipTacTalents, TipTac, OpenMap, EllesmereUIMinimap
 ## SavedVariables: MyDeathNoteForeverDB, EyeOfGodDB, EyeOfOgdDB
 
+SuiteThemes.lua
 Core.lua
 Tracking.lua
 AlertsAndCombat.lua

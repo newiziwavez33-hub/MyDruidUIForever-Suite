@@ -10,6 +10,7 @@
 
 Utils.lua
 Locale.lua
+SuiteThemes.lua
 Theme.lua
 Core.lua
 AuraScanner.lua

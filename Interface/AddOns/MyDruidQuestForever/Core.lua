@@ -342,8 +342,23 @@ end
 
 function MDQ.ApplyThemePreset(presetId)
     local db = MDQ.InitDB()
-    if MDQ.Theme and MDQ.Theme.PRESETS and MDQ.Theme.PRESETS[presetId] then
+    local T = MDQ.Theme
+    if T and T.PRESETS and T.PRESETS[presetId] then
         db.themePreset = presetId
+    end
+    -- перекрашиваем палитру/варианты виджетов, иначе меняется только фон окна
+    -- общая тема сборки: меняя тему здесь, обновляем и центр управления
+    db.suiteTheme = db.themePreset or db.suiteTheme
+    if _G.MyDruidUIForeverDB and type(db.suiteTheme) == "string" then
+        _G.MyDruidUIForeverDB.suiteTheme = db.suiteTheme
+    end
+    if T and T.ApplySuiteTheme then
+        local ok, t = pcall(T.ApplySuiteTheme, db.themePreset or "obsidian")
+        if ok and t then
+            db.themePreset = t.id
+            db.suiteTheme = t.id
+            if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = t.id end
+        end
     end
     if MDQ.RefreshTracker then MDQ.RefreshTracker() end
     if MDQ.RefreshSettings then MDQ.RefreshSettings() end

@@ -185,12 +185,22 @@ local function CreateTrackerWindow()
         if not self._dragging then return end
         self._dragging = false
         self:StopMovingOrSizing()
-        local p, _, rp, x, y = self:GetPoint()
-        if type(p) == "string" and type(rp) == "string" then
-            local d = MDQ.InitDB()
-            d.point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
-            d._userMoved = true
+        -- сохраняем в якорях UIParent относительно текущего центра (точка отсчёта
+        -- не зависит от миникарты и не «съезжает» при её перемещении)
+        local cx, cy = self:GetCenter()
+        local ux, uy = UIParent:GetCenter()
+        local d = MDQ.InitDB()
+        if cx and cy and ux and uy then
+            d.point = { "CENTER", "UIParent", "CENTER", math.floor(cx - ux + 0.5), math.floor(cy - uy + 0.5) }
+        else
+            local p, _, rp, x, y = self:GetPoint()
+            if type(p) == "string" and type(rp) == "string" then
+                d.point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+            end
         end
+        d._userMoved = true
+        self:ClearAllPoints()
+        self:SetPoint(d.point[1], UIParent, d.point[3], d.point[4], d.point[5])
     end)
 
     -- Header bar
@@ -228,15 +238,8 @@ local function CreateTrackerWindow()
         end
     end)
     hdr:SetScript("OnDragStop", function()
-        if not f._dragging then return end
-        f._dragging = false
-        f:StopMovingOrSizing()
-        local p, _, rp, x, y = f:GetPoint()
-        if type(p) == "string" and type(rp) == "string" then
-            local d = MDQ.InitDB()
-            d.point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
-            d._userMoved = true
-        end
+        local fn = f:GetScript("OnDragStop")
+        if fn then fn(f) end
     end)
     f.hdr = hdr
 
@@ -369,8 +372,15 @@ local function CreateTrackerWindow()
         if f.StopMovingOrSizing then f:StopMovingOrSizing() end
         local d = MDQ.InitDB()
         if f.GetWidth and f.GetHeight then
-            d.width = math.floor((f:GetWidth() or 304) + 0.5)
-            d.height = math.floor((f:GetHeight() or 460) + 0.5)
+            d.width = math.floor(math.max(240, math.min(520, f:GetWidth() or 304)) + 0.5)
+            d.height = math.floor(math.max(180, math.min(820, f:GetHeight() or 460)) + 0.5)
+        end
+        -- сохраняем и позицию: после StartSizing окно могло прилипнуть к новому якорю
+        local cx, cy = f:GetCenter()
+        local ux, uy = UIParent:GetCenter()
+        if cx and cy and ux and uy then
+            d.point = { "CENTER", "UIParent", "CENTER", math.floor(cx - ux + 0.5), math.floor(cy - uy + 0.5) }
+            d._userMoved = true
         end
         MDQ.RefreshTracker()
     end)
@@ -412,8 +422,13 @@ function MDQ.RefreshTracker()
     end
 
     trackerFrame:SetScale(db.scale or 1.0)
+    local pt = db.point
+    if type(pt) ~= "table" or type(pt[1]) ~= "string" then
+        pt = { "TOPRIGHT", "Minimap", "BOTTOMRIGHT", 0, -28 }
+        db.point = pt
+    end
     trackerFrame:ClearAllPoints()
-    trackerFrame:SetPoint(db.point[1], _G[db.point[2]] or UIParent, db.point[3], db.point[4] or 0, db.point[5] or 0)
+    trackerFrame:SetPoint(pt[1], _G[pt[2]] or UIParent, pt[3] or pt[1], pt[4] or 0, pt[5] or 0)
 
     if db.locked then
         trackerFrame.grip:Hide()
@@ -441,7 +456,7 @@ function MDQ.RefreshTracker()
         trackerFrame.collapseBtn:SetPillText("+")
         scrollFrame:Hide()
         if scrollBar then scrollBar:Hide() end
-        trackerFrame:SetSize(db.width or 304, 30)
+        trackerFrame:SetSize(db.width or 316, 30)
         trackerFrame.grip:Hide()
         trackerFrame:Show()
         return

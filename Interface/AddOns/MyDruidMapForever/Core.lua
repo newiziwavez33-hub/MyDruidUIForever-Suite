@@ -45,10 +45,44 @@ function MDMAP.InitDB()
     return db
 end
 
+
+-- Циклическое переключение 9 тем сборки из панели настроек аддона
+function MDMAP.CycleTheme()
+    local T = MDMAP.Theme
+    local order = (T and T.PRESET_ORDER) or {}
+    if #order == 0 then return end
+    local db = MDMAP.InitDB()
+    local cur = db.themePreset
+    local nextIdx = 1
+    for i, tid in ipairs(order) do
+        if tid == cur then nextIdx = (i % #order) + 1; break end
+    end
+    local nid = order[nextIdx]
+    if MDMAP.ApplyThemePreset then MDMAP.ApplyThemePreset(nid) end
+    if MDMAP.RefreshSettings then MDMAP.RefreshSettings() end
+    if MDMAP._themeBtn and MDMAP._themeBtn.RefreshValue then MDMAP._themeBtn:RefreshValue() end
+    if MDMAP.PrintMsg then MDMAP.PrintMsg("Тема: " .. tostring(nid)) end
+end
+
 function MDMAP.ApplyThemePreset(presetId)
     local db = MDMAP.InitDB()
-    if MDMAP.Theme and MDMAP.Theme.PRESETS and MDMAP.Theme.PRESETS[presetId] then
+    local T = MDMAP.Theme
+    if T and T.PRESETS and T.PRESETS[presetId] then
         db.themePreset = presetId
+    end
+    -- перекрашиваем палитру/варианты виджетов, иначе меняется только фон окна
+    -- общая тема сборки: меняя тему здесь, обновляем и центр управления
+    db.suiteTheme = db.themePreset or db.suiteTheme
+    if _G.MyDruidUIForeverDB and type(db.suiteTheme) == "string" then
+        _G.MyDruidUIForeverDB.suiteTheme = db.suiteTheme
+    end
+    if T and T.ApplySuiteTheme then
+        local ok, t = pcall(T.ApplySuiteTheme, db.themePreset or "obsidian")
+        if ok and t then
+            db.themePreset = t.id
+            db.suiteTheme = t.id
+            if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = t.id end
+        end
     end
     if MDMAP.RefreshMap then MDMAP.RefreshMap() end
     if MDMAP.RefreshSettings then MDMAP.RefreshSettings() end
@@ -123,4 +157,7 @@ _G.MyDruidMapForeverAPI = {
     SetLocked        = function(l) return MDMAP.SetLocked(l) end,
     ResetPosition    = function() return MDMAP.ResetPosition() end,
     ApplyThemePreset = function(id) return MDMAP.ApplyThemePreset(id) end,
+    RefreshMap       = function() return MDMAP.RefreshMap and MDMAP.RefreshMap() end,
+    GetMinimapFrame  = function() return _G.Minimap end,
+    IsLocked         = function() local db = MDMAP.InitDB(); return db.locked == true end,
 }

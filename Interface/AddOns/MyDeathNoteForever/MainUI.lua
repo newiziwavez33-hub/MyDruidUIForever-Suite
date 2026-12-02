@@ -1021,6 +1021,7 @@ do
         end
     end
     NS.ScrollToHighlightedTarget = ScrollToHighlightedTarget
+    NS.LayoutMainFrame = LayoutMainFrame
 
     local function BuildListRow(parentViewport, i)
         local row = CreateFrame("Frame", nil, parentViewport)
@@ -1890,6 +1891,39 @@ do
             UI.langBtn:SetPillText(GetLangBtnLabel(MyDeathNoteForeverDB.settings.language or "auto"), false)
         end
         leftEntries[#leftEntries + 1] = { kind = "row", h = 36, obj = langRow }
+
+        -- Тема оформления: 9 общих тем сборки (единый движок SuiteThemes)
+        local themeRow = CreateFrame("Frame", nil, ch)
+        themeRow:SetSize(320, 34)
+        local tBg = themeRow:CreateTexture(nil, "BACKGROUND"); tBg:SetAllPoints(); SetSolidColor(tBg, 0, 0, 0, 0.12)
+        local tLbl = themeRow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        tLbl:SetPoint("LEFT", themeRow, "LEFT", 10, 0); tLbl:SetJustifyH("LEFT"); Theme.ApplyFont(tLbl, "regular", 11.5)
+        local themeBtn = Theme.CreatePillBtn(themeRow, {
+            width = 176, height = 24, variant = "bronze", text = "Obsidian Amber", rightIcon = TEX.UI.chevron, fontSize = 11
+        }, function(self)
+            local order = Theme.PRESET_ORDER or {}
+            if #order == 0 then return end
+            local cur = MyDeathNoteForeverDB.settings.themePreset
+            local nxt = order[1]
+            for idx = 1, #order do
+                if order[idx] == cur then nxt = order[(idx % #order) + 1]; break end
+            end
+            MyDeathNoteForeverDB.settings.themePreset = nxt
+            if NS.ApplySuiteThemeAndRefresh then
+                NS.ApplySuiteThemeAndRefresh(nxt)
+            elseif Theme.ApplySuiteTheme then
+                Theme.ApplySuiteTheme(nxt)
+            end
+            NotifyDataChanged("all")
+        end)
+        themeBtn:SetPoint("RIGHT", themeRow, "RIGHT", -8, 0)
+        tLbl:SetPoint("RIGHT", themeBtn, "LEFT", -8, 0)
+        settingsRefreshers[#settingsRefreshers + 1] = function()
+            tLbl:SetText(L("Тема оформления", "Interface Theme"))
+            local p = Theme.PRESETS and Theme.PRESETS[MyDeathNoteForeverDB.settings.themePreset or "obsidian"]
+            themeBtn:SetPillText(p and p.name or "Obsidian Amber", false)
+        end
+        leftEntries[#leftEntries + 1] = { kind = "row", h = 36, obj = themeRow }
 
         -- Right Group: Alert Plates, Marks & Chat
         AddSec(rightEntries, "Табличка и Неймплейты", "Alert Plates & Nameplates")

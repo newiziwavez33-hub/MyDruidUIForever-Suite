@@ -80,6 +80,9 @@ MDU.MANAGED_ADDONS = {
             if _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ToggleMain then
                 _G.MyDeathNoteForeverAPI.ToggleMain()
                 return true
+            elseif _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ToggleUI then
+                _G.MyDeathNoteForeverAPI.ToggleUI()
+                return true
             elseif _G.SlashCmdList and _G.SlashCmdList["MYDEATHNOTEFOREVER"] then
                 _G.SlashCmdList["MYDEATHNOTEFOREVER"]("")
                 return true
@@ -365,10 +368,17 @@ end
 
 function MDU.ApplySuiteTheme(themeId)
     local db = MDU.InitDB()
-    db.suiteTheme = themeId or "feral_cat"
+    themeId = themeId or db.suiteTheme or "feral_cat"
+    db.suiteTheme = themeId
+    -- запоминаем выбор в БД каждого аддона (иначе /reload вернёт старую тему)
+    for _, g in ipairs({ "_G.MyBuffsForeverDB", "_G.MyDruidQuestForeverDB", "_G.MyDruidBattleTextForeverDB",
+                         "_G.MyDruidMapForeverDB", "_G.MyDruidChatForeverDB" }) do
+        local d = _G[g]
+        if type(d) == "table" then d.suiteTheme = themeId end
+    end
+    if _G.MyDeathNoteForeverDB then _G.MyDeathNoteForeverDB.suiteTheme = themeId end
     if _G.MyDruidMacroForeverAPI and _G.MyDruidMacroForeverAPI.SetPanelSkin then
-        local mdmId = (themeId == "obsidian") and "feral_cat" or themeId
-        pcall(_G.MyDruidMacroForeverAPI.SetPanelSkin, mdmId)
+        pcall(_G.MyDruidMacroForeverAPI.SetPanelSkin, themeId)
     end
     if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
         pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, themeId)
@@ -385,8 +395,28 @@ function MDU.ApplySuiteTheme(themeId)
     if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.ApplyThemePreset then
         pcall(_G.MyDruidChatForeverAPI.ApplyThemePreset, themeId)
     end
+    if _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ApplyThemePreset then
+        pcall(_G.MyDeathNoteForeverAPI.ApplyThemePreset, themeId)
+    end
     MDU.PrintMsg("Единая тема сборки обновлена.")
+    if MDU.Theme and MDU.Theme.ApplySuiteTheme then pcall(MDU.Theme.ApplySuiteTheme, themeId) end
+    if MDU.Theme and MDU.Theme.RepaintAll then pcall(MDU.Theme.RepaintAll) end
+    if MDU.Layout and MDU.Layout.frame and MDU.Layout.active then
+        pcall(MDU.Layout.Relayout)
+    end
     if MDU.RefreshUI then MDU.RefreshUI() end
+    if MDU.SyncThemeFromDB then MDU.SyncThemeFromDB() end
+end
+
+-- Подтягивает тему из БД (когда её сменили в настройках другого аддона)
+function MDU.SyncThemeFromDB()
+    local db = MDU.InitDB()
+    local id = db.suiteTheme
+    if not id then return end
+    if MDU.Theme and MDU.Theme.ApplySuiteTheme and MDU.Theme.activeThemeId ~= id then
+        pcall(MDU.Theme.ApplySuiteTheme, id)
+        if MDU.Theme.RepaintAll then pcall(MDU.Theme.RepaintAll) end
+    end
 end
 
 function MDU.SetAllUnlocked(unlocked)
@@ -497,7 +527,11 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == addonName then
         MDU.InitDB()
     elseif event == "PLAYER_LOGIN" then
-        MDU.InitDB()
+        local db = MDU.InitDB()
+        if db.suiteTheme then
+            if MDU.Theme and MDU.Theme.ApplySuiteTheme then pcall(MDU.Theme.ApplySuiteTheme, db.suiteTheme) end
+            if MDU.ApplySuiteTheme then pcall(MDU.ApplySuiteTheme, db.suiteTheme) end
+        end
         if MDU.EnsureMinimapButton then MDU.EnsureMinimapButton() end
         MDU.SuppressSuiteMinimapButtons()
         if C_Timer and C_Timer.After then
@@ -507,6 +541,26 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
         end
         MDU.PrintMsg("Центр управления загружен. Команда: /mdu")
     elseif event == "PLAYER_ENTERING_WORLD" then
+        if MDU.db and MDU.db.suiteTheme then
+            if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
+                pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, MDU.db.suiteTheme)
+            end
+            if _G.MyDruidQuestForeverAPI and _G.MyDruidQuestForeverAPI.ApplyThemePreset then
+                pcall(_G.MyDruidQuestForeverAPI.ApplyThemePreset, MDU.db.suiteTheme)
+            end
+            if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.ApplyThemePreset then
+                pcall(_G.MyDruidBattleTextForeverAPI.ApplyThemePreset, MDU.db.suiteTheme)
+            end
+            if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.ApplyThemePreset then
+                pcall(_G.MyDruidMapForeverAPI.ApplyThemePreset, MDU.db.suiteTheme)
+            end
+            if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.ApplyThemePreset then
+                pcall(_G.MyDruidChatForeverAPI.ApplyThemePreset, MDU.db.suiteTheme)
+            end
+            if _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ApplyThemePreset then
+                pcall(_G.MyDeathNoteForeverAPI.ApplyThemePreset, MDU.db.suiteTheme)
+            end
+        end
         MDU.SuppressSuiteMinimapButtons()
     end
 end)
@@ -521,6 +575,48 @@ SlashCmdList["MYDRUIDUIFOREVER"] = function(msg)
         MDU.SafeReloadUI()
     elseif cmd == "reset" then
         MDU.ResetAllPositions()
+    elseif cmd == "layout" or cmd == "move" or cmd == "mover" or cmd == "раскладка" then
+        if MDU.LayoutAPI and MDU.LayoutAPI.Toggle then
+            MDU.LayoutAPI.Toggle()
+        else
+            MDU.PrintMsg("Модуль раскладки ещё не загружен.")
+        end
+    elseif cmd == "lock" then
+        if MDU.LayoutAPI then MDU.LayoutAPI.LockAll() end
+    elseif cmd == "unlock" then
+        if MDU.LayoutAPI then MDU.LayoutAPI.UnlockAll() end
+    elseif cmd == "theme" or cmd == "тема" then
+        -- /mdu theme [id|next]: список тем или переключение по кругу
+        local db = MDU.InitDB()
+        local arg = (msg or ""):match("^%s*%S+%s+(%S+)")
+        if arg and arg ~= "" then
+            arg = string.lower(arg)
+            if arg == "next" or arg == "след" or arg == "далее" then
+                local order = (MDU.SuiteThemes and MDU.SuiteThemes.ORDER) or {}
+                if #order > 0 then
+                    local nid = order[1]
+                    for i, tid in ipairs(order) do
+                        if tid == db.suiteTheme then nid = order[(i % #order) + 1]; break end
+                    end
+                    MDU.ApplySuiteTheme(nid)
+                end
+            else
+                MDU.ApplySuiteTheme(arg)
+            end
+        else
+            local list = {}
+            for _, th in ipairs(MDU.SuiteThemes and MDU.SuiteThemes.List() or {}) do
+                list[#list + 1] = string.format("%s%s", (db.suiteTheme == th.id) and "*" or "", th.id)
+            end
+            MDU.PrintMsg("Темы: " .. table.concat(list, ", "))
+            MDU.PrintMsg("Сменить: /mdu theme <id>  |  следующая: /mdu theme next")
+        end
+    elseif cmd == "panel" or cmd == "панель" then
+        -- быстрый доступ к режиму раскладки с фильтром закреплённых
+        if MDU.LayoutAPI then
+            MDU.LayoutAPI.Show()
+            if MDU.Layout then MDU.Layout.filter = "locked"; MDU.Layout.RefreshRows() end
+        end
     else
         if MDU.ToggleUI then MDU.ToggleUI() end
     end
@@ -532,4 +628,7 @@ _G.MyDruidUIForeverAPI = {
     SetAddOnEnabled = function(n, e) return MDU.SetAddOnEnabledSafe(n, e) end,
     ApplyTheme     = function(id) return MDU.ApplySuiteTheme(id) end,
     ResetPositions = function() return MDU.ResetAllPositions() end,
+    OpenLayout     = function() if MDU.LayoutAPI then return MDU.LayoutAPI.Toggle() end end,
+    LockAllPanels  = function() if MDU.LayoutAPI then return MDU.LayoutAPI.LockAll() end end,
+    UnlockAllPanels = function() if MDU.LayoutAPI then return MDU.LayoutAPI.UnlockAll() end end,
 }

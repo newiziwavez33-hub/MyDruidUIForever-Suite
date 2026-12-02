@@ -39,10 +39,44 @@ function MDC.InitDB()
     return db
 end
 
+
+-- Циклическое переключение 9 тем сборки из панели настроек аддона
+function MDC.CycleTheme()
+    local T = MDC.Theme
+    local order = (T and T.PRESET_ORDER) or {}
+    if #order == 0 then return end
+    local db = MDC.InitDB()
+    local cur = db.themePreset
+    local nextIdx = 1
+    for i, tid in ipairs(order) do
+        if tid == cur then nextIdx = (i % #order) + 1; break end
+    end
+    local nid = order[nextIdx]
+    if MDC.ApplyThemePreset then MDC.ApplyThemePreset(nid) end
+    if MDC.RefreshSettings then MDC.RefreshSettings() end
+    if MDC._themeBtn and MDC._themeBtn.RefreshValue then MDC._themeBtn:RefreshValue() end
+    if MDC.PrintMsg then MDC.PrintMsg("Тема: " .. tostring(nid)) end
+end
+
 function MDC.ApplyThemePreset(presetId)
     local db = MDC.InitDB()
-    if MDC.Theme and MDC.Theme.PRESETS and MDC.Theme.PRESETS[presetId] then
+    local T = MDC.Theme
+    if T and T.PRESETS and T.PRESETS[presetId] then
         db.themePreset = presetId
+    end
+    -- перекрашиваем палитру/варианты виджетов, иначе меняется только фон окна
+    -- общая тема сборки: меняя тему здесь, обновляем и центр управления
+    db.suiteTheme = db.themePreset or db.suiteTheme
+    if _G.MyDruidUIForeverDB and type(db.suiteTheme) == "string" then
+        _G.MyDruidUIForeverDB.suiteTheme = db.suiteTheme
+    end
+    if T and T.ApplySuiteTheme then
+        local ok, t = pcall(T.ApplySuiteTheme, db.themePreset or "obsidian")
+        if ok and t then
+            db.themePreset = t.id
+            db.suiteTheme = t.id
+            if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = t.id end
+        end
     end
     if MDC.RefreshChat then MDC.RefreshChat() end
     if MDC.RefreshSettings then MDC.RefreshSettings() end

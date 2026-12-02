@@ -1,5 +1,17 @@
 local _, MBF = ...
 
+-- Lua 5.1 в WoW не содержит math.atan2 (удалён) — совместимый шим
+local function __atan2(y, x)
+    if x == nil then x = 0 end
+    if x > 0 then return math.atan(y / x) end
+    if x < 0 and y >= 0 then return math.atan(y / x) + math.pi end
+    if x < 0 and y < 0 then return math.atan(y / x) - math.pi end
+    if x == 0 and y > 0 then return math.pi / 2 end
+    if x == 0 and y < 0 then return -math.pi / 2 end
+    return 0
+end
+if not math.atan2 then math.atan2 = __atan2 end
+
 local MinimapButton = {}
 MBF.MinimapButton = MinimapButton
 
