@@ -4,6 +4,7 @@ MDC.version = "1.0.0"
 
 MDC.DEFAULTS = {
     enabled = true,
+    locked = false,
     themePreset = "feral_cat",
     fontSize = 13,
     fontOutline = false,
@@ -13,6 +14,8 @@ MDC.DEFAULTS = {
     detectUrls = true,
     hideBlizzardButtons = true,
     whisperSound = true,
+    chatPoint = nil,
+    chatSize = nil,
     settingsPoint = nil,
 }
 
@@ -69,6 +72,15 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
+function MDC.ResetPosition()
+    local db = MDC.InitDB()
+    db.chatPoint = { "BOTTOMLEFT", "UIParent", "BOTTOMLEFT", 18, 28 }
+    db.chatSize = { 420, 190 }
+    db.settingsPoint = nil
+    if MDC.RefreshChat then MDC.RefreshChat() end
+    MDC.PrintMsg("Позиция и размер чата сброшены.")
+end
+
 SLASH_MYDRUIDCHATFOREVER1 = "/mdc"
 SLASH_MYDRUIDCHATFOREVER2 = "/druidchat"
 SlashCmdList["MYDRUIDCHATFOREVER"] = function(msg)
@@ -76,6 +88,14 @@ SlashCmdList["MYDRUIDCHATFOREVER"] = function(msg)
     cmd = string.lower(cmd)
     if cmd == "copy" then
         if MDC.OpenCopyWindow then MDC.OpenCopyWindow() end
+    elseif cmd == "lock" then
+        local db = MDC.InitDB()
+        db.locked = not (db.locked == true)
+        if MDC.RefreshChat then MDC.RefreshChat() end
+        if MDC.RefreshSettings then MDC.RefreshSettings() end
+        MDC.PrintMsg(db.locked and "Чат закреплён." or "Чат разблокирован для перетаскивания и изменения размера.")
+    elseif cmd == "reset" then
+        MDC.ResetPosition()
     else
         if MDC.ToggleSettings then MDC.ToggleSettings() end
     end

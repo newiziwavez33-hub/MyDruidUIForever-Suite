@@ -133,6 +133,9 @@ local function BuildSettingsFrame()
     AddLeft(CreateCheckbox(well, "Включить оформление чата", function() return MDC.InitDB().enabled ~= false end, function(v)
         MDC.InitDB().enabled = v
     end))
+    AddLeft(CreateCheckbox(well, "Закрепить окно чата", function() return MDC.InitDB().locked == true end, function(v)
+        MDC.InitDB().locked = v
+    end))
     AddLeft(CreateCheckbox(well, "Показывать время [ЧЧ:ММ]", function() return MDC.InitDB().showTimestamps ~= false end, function(v)
         MDC.InitDB().showTimestamps = v
     end))
@@ -163,6 +166,11 @@ local function BuildSettingsFrame()
         if MDC.OpenCopyWindow then MDC.OpenCopyWindow() end
     end)
     copyBtn:SetPoint("BOTTOMLEFT", 14, 14)
+
+    local resetBtn = Theme.CreatePillBtn(f, { width = 150, height = 28, text = "Сбросить позицию", variant = "crimson", fontSize = 11 }, function()
+        if MDC.ResetPosition then MDC.ResetPosition() end
+    end)
+    resetBtn:SetPoint("BOTTOMRIGHT", -14, 14)
 
     settingsFrame = f
     MDC.settingsFrame = f

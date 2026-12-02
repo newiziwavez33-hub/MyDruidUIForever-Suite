@@ -181,8 +181,18 @@ local function SkinSingleChatFrame(idx)
         end
     end
 
-    -- Backdrop + Druid branches/claws crown on ChatFrame1
+    -- Backdrop + Druid branches/claws crown + drag/resize on ChatFrame1
     if idx == 1 and not chatChrome[idx] then
+        if cf.SetMovable then cf:SetMovable(true) end
+        if cf.SetResizable then pcall(cf.SetResizable, cf, true) end
+        if cf.SetClampedToScreen then cf:SetClampedToScreen(true) end
+        if cf.SetResizeBounds then
+            pcall(cf.SetResizeBounds, cf, 260, 120, 820, 620)
+        elseif cf.SetMinResize and cf.SetMaxResize then
+            pcall(cf.SetMinResize, cf, 260, 120)
+            pcall(cf.SetMaxResize, cf, 820, 620)
+        end
+
         local holder = CreateFrame("Frame", "MyDruidChatForeverHolder", cf, Theme.BACKDROP_TEMPLATE)
         holder:SetPoint("TOPLEFT", cf, "TOPLEFT", -8, 26)
         holder:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", 8, -8)
@@ -209,6 +219,58 @@ local function SkinSingleChatFrame(idx)
         dMid:SetHeight(30)
         dMid:SetTexture(MDC.MEDIA.druidMid)
         holder._druidMid = dMid
+
+        -- Top drag handle bar across holder header
+        local dragBar = CreateFrame("Frame", nil, holder)
+        dragBar:SetHeight(24)
+        dragBar:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+        dragBar:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -84, 0)
+        dragBar:EnableMouse(true)
+        dragBar:RegisterForDrag("LeftButton")
+        dragBar:SetScript("OnDragStart", function()
+            if MDC.InitDB().locked ~= true and not (InCombatLockdown and InCombatLockdown()) and cf.StartMoving then
+                cf._mdcDragging = true
+                cf:StartMoving()
+            end
+        end)
+        dragBar:SetScript("OnDragStop", function()
+            if not cf._mdcDragging then return end
+            cf._mdcDragging = false
+            if cf.StopMovingOrSizing then cf:StopMovingOrSizing() end
+            local p, _, rp, x, y = cf:GetPoint()
+            if type(p) == "string" and type(rp) == "string" then
+                MDC.InitDB().chatPoint = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+            end
+        end)
+        holder._dragBar = dragBar
+
+        -- Resize grip at bottom-right
+        local grip = CreateFrame("Button", nil, holder)
+        grip:SetSize(16, 16)
+        grip:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", -2, 2)
+        local gTex = grip:CreateTexture(nil, "OVERLAY")
+        gTex:SetAllPoints()
+        gTex:SetTexture(MDC.MEDIA.resize or Theme.TEX_WHITE)
+        gTex:SetVertexColor(0.863, 0.655, 0.498, 0.80)
+        grip:SetScript("OnMouseDown", function()
+            if MDC.InitDB().locked ~= true and not (InCombatLockdown and InCombatLockdown()) and cf.StartSizing then
+                cf._mdcSizing = true
+                cf:StartSizing("BOTTOMRIGHT")
+            end
+        end)
+        grip:SetScript("OnMouseUp", function()
+            if not cf._mdcSizing then return end
+            cf._mdcSizing = false
+            if cf.StopMovingOrSizing then cf:StopMovingOrSizing() end
+            if cf.GetWidth and cf.GetHeight then
+                local d = MDC.InitDB()
+                d.chatSize = { math.floor((cf:GetWidth() or 420) + 0.5), math.floor((cf:GetHeight() or 190) + 0.5) }
+                if d.chatSize and _G.FCF_SavePositionAndDimensions then
+                    pcall(_G.FCF_SavePositionAndDimensions, cf)
+                end
+            end
+        end)
+        holder._grip = grip
 
         local copyBtn = Theme.CreatePillBtn(holder, { width = 54, height = 18, text = "Копир.", variant = "bronze", fontSize = 9.5 }, function()
             MDC.OpenCopyWindow()
@@ -276,6 +338,23 @@ function MDC.RefreshChat()
             h:Hide()
         else
             h:Show()
+            local cf1 = _G.ChatFrame1
+            if cf1 and not (InCombatLockdown and InCombatLockdown()) then
+                if _G.FCF_SetLocked then pcall(_G.FCF_SetLocked, cf1, db.locked == true) end
+                if type(db.chatSize) == "table" and tonumber(db.chatSize[1]) and tonumber(db.chatSize[2]) and cf1.SetSize then
+                    cf1:SetSize(db.chatSize[1], db.chatSize[2])
+                end
+                if type(db.chatPoint) == "table" and type(db.chatPoint[1]) == "string" and cf1.ClearAllPoints and cf1.SetPoint then
+                    cf1:ClearAllPoints()
+                    cf1:SetPoint(db.chatPoint[1], _G[db.chatPoint[2]] or UIParent, db.chatPoint[3] or db.chatPoint[1], db.chatPoint[4] or 0, db.chatPoint[5] or 0)
+                end
+            end
+            if h._grip then
+                if db.locked == true then h._grip:Hide() else h._grip:Show() end
+            end
+            if h._dragBar then
+                if db.locked == true then h._dragBar:EnableMouse(false) else h._dragBar:EnableMouse(true) end
+            end
             Theme.ApplyBackdrop(h, bg[1], bg[2], bg[3], db.bgAlpha or 0.76, edge[1], edge[2], edge[3], 0.65, 1)
             if h._druidLeft and h._druidMid and h._druidRight then
                 local r, g, b = 0.72 + edge[1] * 0.28, 0.72 + edge[2] * 0.28, 0.72 + edge[3] * 0.28
