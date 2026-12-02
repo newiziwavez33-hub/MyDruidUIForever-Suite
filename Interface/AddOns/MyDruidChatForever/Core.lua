@@ -26,6 +26,7 @@ function MDC.PrintMsg(msg)
 end
 
 function MDC.InitDB()
+    if MDC.db then return MDC.db end  -- не прогоняем миграции на каждый Refresh
     if type(_G.MyDruidChatForeverDB) ~= "table" then
         _G.MyDruidChatForeverDB = {}
     end

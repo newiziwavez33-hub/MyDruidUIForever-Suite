@@ -30,6 +30,7 @@ function MDBT.PrintMsg(msg)
 end
 
 function MDBT.InitDB()
+    if MDBT.db then return MDBT.db end  -- не прогоняем миграции на каждый Refresh
     if type(_G.MyDruidBattleTextForeverDB) ~= "table" then
         _G.MyDruidBattleTextForeverDB = {}
     end

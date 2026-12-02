@@ -31,6 +31,7 @@ function MDQ.PrintMsg(msg)
 end
 
 function MDQ.InitDB()
+    if MDQ.db then return MDQ.db end   -- миграции и копии DEFAULTS — один раз, а не на каждый RefreshTracker
     if type(_G.MyDruidQuestForeverDB) ~= "table" then
         _G.MyDruidQuestForeverDB = {}
     end

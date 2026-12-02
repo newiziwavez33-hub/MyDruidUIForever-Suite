@@ -23,6 +23,7 @@ function MDMAP.PrintMsg(msg)
 end
 
 function MDMAP.InitDB()
+    if MDMAP.db then return MDMAP.db end  -- не прогоняем миграции на каждый Refresh
     if type(_G.MyDruidMapForeverDB) ~= "table" then
         _G.MyDruidMapForeverDB = {}
     end
