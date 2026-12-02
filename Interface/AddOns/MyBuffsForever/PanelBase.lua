@@ -826,9 +826,27 @@ function PanelBase:Create(opts)
         self:Refresh()
     end)
 
+    -- Прилетает пачками (по одному событию на юнит): склеиваем в одну
+    -- перерисовку на кадр, иначе на каждый UNIT_AURA/UNIT_AURA-батч панель
+    -- пересобирает все иконки.
+    local function ScheduleRefresh(panelObj)
+        if panelObj._refreshPending then return end
+        panelObj._refreshPending = true
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.04, function()
+                panelObj._refreshPending = nil
+                panelObj:Refresh()
+            end)
+        else
+            panelObj._refreshPending = nil
+            panelObj:Refresh()
+        end
+    end
+    panel.ScheduleRefresh = ScheduleRefresh
+
     MBF:RegisterCallback("AURAS_UPDATED", panel, function(self, updatedUnit)
         if updatedUnit == self.unit and not MBF.isPreview then
-            self:Refresh()
+            ScheduleRefresh(self)
         end
     end)
 
