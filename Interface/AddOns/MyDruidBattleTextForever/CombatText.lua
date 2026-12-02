@@ -145,6 +145,11 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
     local lane = isIncoming and inLane or outLane
     if not lane then return end
 
+    -- будим аниматор только когда реально есть что двигать
+    if animFrame and not animFrame:IsShown() then
+        animFrame:Show()
+        animFrame:SetScript("OnUpdate", OnAnimUpdate)
+    end
     local node = AcquireNode(lane)
     local baseSz = db.fontSize or 18
     local sz = isCrit and math.floor(baseSz * (db.critScale or 1.35) + 0.5) or baseSz
@@ -205,6 +210,11 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
 end
 
 local function OnAnimUpdate(_, elapsed)
+    -- нет активных надписей — снимаем OnUpdate целиком, чтобы не жечь кадры в простое
+    if #activeNodes == 0 then
+        if animFrame then animFrame:Hide(); animFrame:SetScript("OnUpdate", nil) end
+        return
+    end
     local dt = math.min(0.05, elapsed or 0.016)
     for i = #activeNodes, 1, -1 do
         local node = activeNodes[i]

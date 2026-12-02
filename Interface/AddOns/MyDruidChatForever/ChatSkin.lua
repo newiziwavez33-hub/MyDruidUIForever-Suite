@@ -175,11 +175,6 @@ local function SkinSingleChatFrame(idx)
         end)
     end
 
-    if idx == 1 and not cf._mdcUserPlacedHooked and cf.HookScript and cf.SetUserPlaced then
-        cf._mdcUserPlacedHooked = true
-        pcall(cf.SetUserPlaced, cf, false)
-    end
-
     if idx == 1 and not cf._mdcSizeHooked and cf.HookScript then
         cf._mdcSizeHooked = true
         cf:HookScript("OnSizeChanged", function(self)
