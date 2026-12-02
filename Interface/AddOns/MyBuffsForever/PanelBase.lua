@@ -826,9 +826,25 @@ function PanelBase:Create(opts)
         self:Refresh()
     end)
 
+    -- События UNIT_AURA приходят пачками (ротация DoT, снятие баффов) — склеиваем
+    -- перерисовку в один кадр, чтобы 4 панели не пересобирались многократно за тик.
+    local function ScheduleRefresh()
+        if panel._refreshPending then return end
+        panel._refreshPending = true
+        local function run()
+            panel._refreshPending = false
+            panel:Refresh()
+        end
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.04, run)
+        else
+            run()
+        end
+    end
+
     MBF:RegisterCallback("AURAS_UPDATED", panel, function(self, updatedUnit)
         if updatedUnit == self.unit and not MBF.isPreview then
-            self:Refresh()
+            ScheduleRefresh()
         end
     end)
 
