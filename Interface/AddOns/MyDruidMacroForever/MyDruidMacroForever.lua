@@ -1177,6 +1177,8 @@ local function GetAquaticFormIndex()
 end
 
 local BAR_GAP           = 4
+local SETTINGS_WIN_W    = 396
+local SETTINGS_WIN_H    = 708
 local BAR_PAD           = 10
 local BAR_TOP_H         = 19
 local BAR_ROW_GAP       = 6
@@ -6074,7 +6076,7 @@ OpenSettingsFrame = function()
     if not settingsFrame then
         local sDb = InitDB()
         local f = CreateFrame("Frame", "LookDruWarSettingsFrame", UIParent, BACKDROP_TEMPLATE)
-        f:SetSize(396, 708)
+        f:SetSize(SETTINGS_WIN_W, SETTINGS_WIN_H)
         local sPt = type(sDb.settingsPoint) == "table" and type(sDb.settingsPoint[1]) == "string" and sDb.settingsPoint or nil
         if sPt then
             f:SetPoint(sPt[1], _G[sPt[2]] or UIParent, sPt[3] or sPt[1], SafeNum(sPt[4]) or 0, SafeNum(sPt[5]) or 0)
@@ -6115,20 +6117,34 @@ OpenSettingsFrame = function()
         skinHdr:SetPoint("TOPLEFT", 16, -62)
         LDWTheme.ApplyFont(skinHdr, "bold", 11)
         skinHdr:SetTextColor(1, 1, 1, 0.56)
-        skinHdr:SetText("РАСТРОВЫЙ СКИН ПАНЕЛИ (" .. tostring(#PANEL_SKIN_ORDER) .. " ВАРИАНТА)")
+        local skinCount = #PANEL_SKIN_ORDER
+        local skM10, skM100 = skinCount % 10, skinCount % 100
+        local skWord = "ВАРИАНТОВ"
+        if skM10 == 1 and skM100 ~= 11 then
+            skWord = "ВАРИАНТ"
+        elseif skM10 >= 2 and skM10 <= 4 and (skM100 < 12 or skM100 > 14) then
+            skWord = "ВАРИАНТА"
+        end
+        skinHdr:SetText("РАСТРОВЫЙ СКИН ПАНЕЛИ (" .. tostring(skinCount) .. " " .. skWord .. ")")
 
+        -- Сетка 3 x 3: девять тем умещаются выше первого нижнего контрола (-306),
+        -- иначе карточки наезжают на кнопки размера/масштаба и перехватывают их клики.
+        local SKIN_COLS, SKIN_CARD_W, SKIN_CARD_H = 3, 116, 62
+        local SKIN_GAP_X, SKIN_GAP_Y, SKIN_TOP = 8, 8, -82
         f.skinCards = {}
-        for i = 1, #PANEL_SKIN_ORDER do
+        for i = 1, skinCount do
             local sid = PANEL_SKIN_ORDER[i]
             local skin = PANEL_SKINS[sid]
+            local col = (i - 1) % SKIN_COLS
+            local row = math.floor((i - 1) / SKIN_COLS)
             local card = CreateFrame("Button", nil, f, BACKDROP_TEMPLATE)
-            card:SetSize(364, 56)
-            card:SetPoint("TOPLEFT", 16, -82 - (i - 1) * 62)
+            card:SetSize(SKIN_CARD_W, SKIN_CARD_H)
+            card:SetPoint("TOPLEFT", 16 + col * (SKIN_CARD_W + SKIN_GAP_X), SKIN_TOP - row * (SKIN_CARD_H + SKIN_GAP_Y))
             LDWTheme.ApplyWellSkin(card)
 
             local thumbFrame = CreateFrame("Frame", nil, card, BACKDROP_TEMPLATE)
-            thumbFrame:SetSize(74, 38)
-            thumbFrame:SetPoint("LEFT", 10, 0)
+            thumbFrame:SetSize(SKIN_CARD_W - 12, 24)
+            thumbFrame:SetPoint("TOPLEFT", 6, -6)
             LDWTheme.ApplyBackdrop(thumbFrame, skin.barBg[1], skin.barBg[2], skin.barBg[3], 0.96, skin.barEdge[1], skin.barEdge[2], skin.barEdge[3], 0.72, 1)
 
             local sw1 = thumbFrame:CreateTexture(nil, "ARTWORK")
@@ -6141,29 +6157,36 @@ OpenSettingsFrame = function()
             end
             card.previewTex = sw1
 
-            local st = card:CreateFontString(nil, "OVERLAY")
-            st:SetPoint("TOPRIGHT", -12, -10)
-            LDWTheme.ApplyFont(st, "semibold", 11)
-            card.statusTxt = st
-
             local cName = card:CreateFontString(nil, "OVERLAY")
-            cName:SetPoint("TOPLEFT", thumbFrame, "TOPRIGHT", 10, -1)
-            cName:SetPoint("RIGHT", st, "LEFT", -8, 0)
+            cName:SetPoint("TOPLEFT", 6, -34)
+            cName:SetWidth(SKIN_CARD_W - 12)
             cName:SetJustifyH("LEFT")
             if cName.SetWordWrap then cName:SetWordWrap(false) end
-            LDWTheme.ApplyFont(cName, "bold", 12)
+            LDWTheme.ApplyFont(cName, "bold", 9.2)
             cName:SetText("|cffffffff" .. skin.name .. "|r")
+            card.nameTxt = cName
 
-            local cDesc = card:CreateFontString(nil, "OVERLAY")
-            cDesc:SetPoint("TOPLEFT", thumbFrame, "TOPRIGHT", 10, -19)
-            cDesc:SetPoint("RIGHT", -12, 0)
-            cDesc:SetJustifyH("LEFT")
-            if cDesc.SetWordWrap then cDesc:SetWordWrap(false) end
-            LDWTheme.ApplyFont(cDesc, "regular", 10)
-            cDesc:SetTextColor(1, 1, 1, 0.58)
-            cDesc:SetText(skin.desc)
+            local st = card:CreateFontString(nil, "OVERLAY")
+            st:SetPoint("BOTTOMLEFT", 6, 6)
+            st:SetWidth(SKIN_CARD_W - 12)
+            st:SetJustifyH("LEFT")
+            LDWTheme.ApplyFont(st, "semibold", 8.2)
+            card.statusTxt = st
 
             card:SetScript("OnClick", function() SetPanelSkin(sid) end)
+            if GameTooltip then
+                card:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:AddLine(tostring(skin.name or sid), 1, 0.86, 0.42)
+                    if skin.desc then
+                        GameTooltip:AddLine(tostring(skin.desc), 0.92, 0.92, 0.92, true)
+                    end
+                    GameTooltip:Show()
+                end)
+                card:SetScript("OnLeave", function()
+                    if GameTooltip then GameTooltip:Hide() end
+                end)
+            end
             f.skinCards[i] = card
         end
 
@@ -6396,8 +6419,9 @@ OpenSettingsFrame = function()
 
     if settingsFrame.SetScale and UIParent and UIParent.GetHeight then
         local screenH = SafeNum(UIParent:GetHeight()) or 900
-        if screenH > 0 and (708 > screenH * 0.90) then
-            settingsFrame:SetScale(math.max(0.72, (screenH * 0.90) / 708))
+        local wantH = SafeNum(settingsFrame.GetHeight and settingsFrame:GetHeight()) or SETTINGS_WIN_H
+        if screenH > 0 and wantH > screenH * 0.90 then
+            settingsFrame:SetScale(math.max(0.72, (screenH * 0.90) / wantH))
         else
             settingsFrame:SetScale(1.0)
         end
