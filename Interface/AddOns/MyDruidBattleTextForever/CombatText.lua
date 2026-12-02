@@ -241,10 +241,12 @@ function MDBT.RefreshLanes()
     local preset = (Theme.PRESETS and Theme.PRESETS[db.themePreset or "feral_cat"]) or Theme.PRESETS.feral_cat
     local edge = preset.edge
 
+    local inPt = type(db.inPoint) == "table" and db.inPoint[1] and db.inPoint or { "CENTER", "UIParent", "CENTER", -250, 20 }
+    local outPt = type(db.outPoint) == "table" and db.outPoint[1] and db.outPoint or { "CENTER", "UIParent", "CENTER", 250, 20 }
     inLane:ClearAllPoints()
-    inLane:SetPoint(db.inPoint[1], _G[db.inPoint[2]] or UIParent, db.inPoint[3], db.inPoint[4] or 0, db.inPoint[5] or 0)
+    inLane:SetPoint(inPt[1], _G[inPt[2]] or UIParent, inPt[3], inPt[4] or 0, inPt[5] or 0)
     outLane:ClearAllPoints()
-    outLane:SetPoint(db.outPoint[1], _G[db.outPoint[2]] or UIParent, db.outPoint[3], db.outPoint[4] or 0, db.outPoint[5] or 0)
+    outLane:SetPoint(outPt[1], _G[outPt[2]] or UIParent, outPt[3], outPt[4] or 0, outPt[5] or 0)
 
     for _, lane in ipairs({ inLane, outLane }) do
         if db.locked then
