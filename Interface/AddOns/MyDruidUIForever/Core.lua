@@ -431,6 +431,12 @@ function MDU.SyncThemeFromDB()
 end
 
 function MDU.SetAllUnlocked(unlocked)
+    -- Боевая панель MDM живёт на db.locked, рамки портретов — на db.ufLocked.
+    -- Раньше снимался только ufLocked, и «Разблокировать всё» не отпирал
+    -- саму панель макросов.
+    if _G.MyDruidMacroForeverDB then
+        _G.MyDruidMacroForeverDB.locked = not unlocked
+    end
     if _G.MyDruidMacroForeverAPI and _G.MyDruidMacroForeverAPI.SetUFLocked then
         pcall(_G.MyDruidMacroForeverAPI.SetUFLocked, not unlocked)
     end
