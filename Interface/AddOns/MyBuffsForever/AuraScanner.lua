@@ -78,16 +78,18 @@ function AuraScanner:IsRestricted(unit)
     return false
 end
 
+-- Прямое чтение полей вместо pcall+замыкания: эта функция вызывается на
+-- КАЖДУЮ ауру юнита, то есть десятки раз на событие UNIT_AURA. В обычном
+-- клиенте поля таблицы читаются безопасно; исключение возможно только для
+-- «secret»-аур, поэтому входящая таблица проверяется снаружи
+-- (IsTableAccessible в NormalizeAura) и покрывается общим pcall вызывающего.
 local function SafeExtractAuraFields(auraData)
-    local ok, id, nm, ic, apps, dur, expT, dName, sid, srcU, isHelpful, isHarmful, isFromPl = pcall(function()
-        return auraData.auraInstanceID, auraData.name, auraData.icon, auraData.applications,
-               auraData.duration, auraData.expirationTime, auraData.dispelName, auraData.spellId,
-               auraData.sourceUnit, auraData.isHelpful, auraData.isHarmful, auraData.isFromPlayerOrPlayerPet
-    end)
-    if not ok then
+    if type(auraData) ~= "table" then
         return false
     end
-    return true, id, nm, ic, apps, dur, expT, dName, sid, srcU, isHelpful, isHarmful, isFromPl
+    return true, auraData.auraInstanceID, auraData.name, auraData.icon, auraData.applications,
+           auraData.duration, auraData.expirationTime, auraData.dispelName, auraData.spellId,
+           auraData.sourceUnit, auraData.isHelpful, auraData.isHarmful, auraData.isFromPlayerOrPlayerPet
 end
 
 local function DetermineIsFromPlayer(unit, auraInstanceID, filter, isFromPl)
@@ -126,13 +128,19 @@ local function DetermineFilterFromAuraData(unit, id, isHelpful, isHarmful)
     return nil
 end
 
+-- Разбор одной ауры. Поля читаются напрямую (SafeExtractAuraFields), но сам
+-- разбор обёрнут в pcall: одно защищённое чтение таблицы дешевле, чем
+-- замыкание+pcall на каждое из 12 полей, а ошибка доступа к «secret»-полю
+-- по-прежнему не вырвется наружу.
 local function NormalizeAura(unit, filter, auraData)
     if not IsTableAccessible(auraData) then
         return nil, true
     end
 
-    local okF, id, nm, ic, apps, dur, expT, dName, sid, srcU, isHelpful, isHarmful, isFromPl = SafeExtractAuraFields(auraData)
-    if not okF then
+    -- pcall возвращает первым значением флаг «поля прочитаны» от самой функции
+    local readOk, okF, id, nm, ic, apps, dur, expT, dName, sid, srcU, isHelpful, isHarmful, isFromPl =
+        pcall(SafeExtractAuraFields, auraData)
+    if not readOk or not okF then
         return nil, true
     end
 
