@@ -353,9 +353,14 @@ do
     alertFrame.PlayBannerEffect = function(isUrgent, alertKind)
         local now = GetTime and SafeNum(GetTime()) or 0
         alertFrame._shownAt = now
+        -- Баннер мог быть скрыт — возвращаем покадровую анимацию затухания.
+        if alertFrame._alertOnUpdate then
+            alertFrame:SetScript("OnUpdate", alertFrame._alertOnUpdate)
+        end
         alertFrame._urgentGlow = (isUrgent == true)
         alertFrame._pulseSpeed = (alertKind == "stealth" or alertKind == "cast") and 8.0 or 5.2
         if alertFrame.SetScale then pcall(alertFrame.SetScale, alertFrame, 1.0) end
+        alertFrame._alphaSettled = false
         alertFrame:SetAlpha(1.0)
         if plateGlow then
             plateGlow:SetAlpha(isUrgent and 0.65 or 0.24)
@@ -775,12 +780,15 @@ end
 
 local IsOppositeFactionPlayer
 
-alertFrame:SetScript("OnUpdate", function(self)
+alertFrame._alertOnUpdate = function(self)
     if self._isDragging then return end
     local now = GetTime and SafeNum(GetTime()) or 0
     if now >= (State.alertHideAt or 0) then
         if self.StopBannerEffect then self.StopBannerEffect() end
         self:Hide()
+        -- Скрытый фрейм всё равно продолжает получать OnUpdate каждый кадр.
+        -- Снимаем скрипт; PlayBannerEffect/Show снова его поставят.
+        self:SetScript("OnUpdate", nil)
         self:SetAlpha(1)
         State.alertTargetGUID = nil
         State.alertFactionScan = false
@@ -788,11 +796,16 @@ alertFrame:SetScript("OnUpdate", function(self)
         self._activeAlertPriority = 0
         return
     elseif (State.alertHideAt - now) < 0.8 then
+        self._alphaSettled = false
         self:SetAlpha(math.max(0.05, (State.alertHideAt - now) / 0.8))
     elseif (now - (self._shownAt or 0)) < 0.14 then
         local t = math.max(0.15, (now - (self._shownAt or 0)) / 0.14)
+        self._alphaSettled = false
         self:SetAlpha(math.min(1.0, t))
-    else
+    elseif not self._alphaSettled then
+        -- Полная непрозрачность выставляется один раз, а не каждый кадр:
+        -- SetAlpha заставляет клиент пересчитывать прозрачность поддерева.
+        self._alphaSettled = true
         self:SetAlpha(1)
     end
     if self._urgentGlow and self.plateGlow then
@@ -806,7 +819,8 @@ alertFrame:SetScript("OnUpdate", function(self)
         end
         UpdateAlertDirection(IsOppositeFactionPlayer)
     end
-end)
+end
+alertFrame:SetScript("OnUpdate", alertFrame._alertOnUpdate)
 
 local factionAlertState = {
     globalAt = 0,
