@@ -198,6 +198,26 @@ local function CreateTrackerWindow()
     hdr:SetHeight(30)
     hdr:SetPoint("TOPLEFT", 1, -1)
     hdr:SetPoint("TOPRIGHT", -1, -1)
+
+    local dLeft = hdr:CreateTexture(nil, "BORDER")
+    dLeft:SetPoint("TOPLEFT", hdr, "TOPLEFT", -18, 9)
+    dLeft:SetPoint("BOTTOMLEFT", hdr, "BOTTOMLEFT", -18, -9)
+    dLeft:SetWidth(42)
+    dLeft:SetTexture(MDQ.MEDIA.druidLeft)
+    f._druidLeft = dLeft
+
+    local dRight = hdr:CreateTexture(nil, "BORDER")
+    dRight:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", 18, 9)
+    dRight:SetPoint("BOTTOMRIGHT", hdr, "BOTTOMRIGHT", 18, -9)
+    dRight:SetWidth(42)
+    dRight:SetTexture(MDQ.MEDIA.druidRight)
+    f._druidRight = dRight
+
+    local dMid = hdr:CreateTexture(nil, "BORDER")
+    dMid:SetPoint("TOPLEFT", dLeft, "TOPRIGHT", 0, 0)
+    dMid:SetPoint("BOTTOMRIGHT", dRight, "BOTTOMLEFT", 0, 0)
+    dMid:SetTexture(MDQ.MEDIA.druidMid)
+    f._druidMid = dMid
     hdr:EnableMouse(true)
     hdr:RegisterForDrag("LeftButton")
     hdr:SetScript("OnDragStart", function()
@@ -380,6 +400,12 @@ function MDQ.RefreshTracker()
 
     Theme.ApplyBackdrop(trackerFrame, bg[1], bg[2], bg[3], alpha, edge[1], edge[2], edge[3], 0.85, 1)
     Theme.ApplyBackdrop(trackerFrame.hdr, bg[1] * 1.2, bg[2] * 1.2, bg[3] * 1.2, math.min(0.98, alpha + 0.08), edge[1], edge[2], edge[3], 0.55, 1)
+    if trackerFrame._druidLeft and trackerFrame._druidMid and trackerFrame._druidRight then
+        local r, g, b = 0.72 + edge[1] * 0.28, 0.72 + edge[2] * 0.28, 0.72 + edge[3] * 0.28
+        trackerFrame._druidLeft:SetVertexColor(r, g, b, 0.98)
+        trackerFrame._druidMid:SetVertexColor(r, g, b, 0.98)
+        trackerFrame._druidRight:SetVertexColor(r, g, b, 0.98)
+    end
     trackerFrame.hTitle:SetTextColor(acc[1], acc[2], acc[3], 1)
     if scrollBar and scrollBar._thumb then
         scrollBar._thumb:SetVertexColor(edge[1], edge[2], edge[3], 0.88)

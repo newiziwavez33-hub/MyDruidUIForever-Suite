@@ -15,6 +15,9 @@ MDQ.MEDIA = {
     resize     = MEDIA_BASE .. "UI\\resize.png",
     list       = MEDIA_BASE .. "UI\\list.png",
     settings   = MEDIA_BASE .. "UI\\settings.png",
+    druidLeft  = MEDIA_BASE .. "UI\\druid_bar_left.tga",
+    druidMid   = MEDIA_BASE .. "UI\\druid_bar_mid.tga",
+    druidRight = MEDIA_BASE .. "UI\\druid_bar_right.tga",
     fontMed    = MEDIA_BASE .. "Fonts\\FiraSans_Medium.ttf",
     fontBold   = MEDIA_BASE .. "Fonts\\FiraSans_Bold.ttf",
 }

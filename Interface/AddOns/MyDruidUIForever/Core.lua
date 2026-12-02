@@ -79,6 +79,26 @@ MDU.MANAGED_ADDONS = {
         extraLabel = "Тест",
     },
     {
+        id = "MyDruidMapForever",
+        title = "My Druid Map Forever",
+        desc = "Квадратная миникарта в стиле MY Forever с веточками, когтями, координатами и зумом.",
+        openSettings = function()
+            if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.ToggleSettings then
+                _G.MyDruidMapForeverAPI.ToggleSettings()
+                return true
+            end
+            return false
+        end,
+        openExtra = function()
+            if _G.SlashCmdList and _G.SlashCmdList["MYDRUIDMAPFOREVER"] then
+                _G.SlashCmdList["MYDRUIDMAPFOREVER"]("lock")
+                return true
+            end
+            return false
+        end,
+        extraLabel = "Закрепить",
+    },
+    {
         id = "MyDruidQuestForever",
         title = "My Druid Quest Forever",
         desc = "Подробный стилизованный трекер списка заданий по зонам с прогрессом целей.",
@@ -117,6 +137,26 @@ MDU.MANAGED_ADDONS = {
             return false
         end,
         extraLabel = "Тест",
+    },
+    {
+        id = "MyDruidMapForever",
+        title = "My Druid Map Forever",
+        desc = "Квадратная миникарта в стиле MY Forever с веточками, когтями, координатами и зумом.",
+        openSettings = function()
+            if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.ToggleSettings then
+                _G.MyDruidMapForeverAPI.ToggleSettings()
+                return true
+            end
+            return false
+        end,
+        openExtra = function()
+            if _G.SlashCmdList and _G.SlashCmdList["MYDRUIDMAPFOREVER"] then
+                _G.SlashCmdList["MYDRUIDMAPFOREVER"]("lock")
+                return true
+            end
+            return false
+        end,
+        extraLabel = "Закрепить",
     },
     {
         id = "lookHerbal",
@@ -277,6 +317,9 @@ function MDU.ApplySuiteTheme(themeId)
     if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.ApplyThemePreset then
         pcall(_G.MyDruidBattleTextForeverAPI.ApplyThemePreset, themeId)
     end
+    if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.ApplyThemePreset then
+        pcall(_G.MyDruidMapForeverAPI.ApplyThemePreset, themeId)
+    end
     MDU.PrintMsg("Единая тема сборки обновлена.")
     if MDU.RefreshUI then MDU.RefreshUI() end
 end
@@ -293,6 +336,9 @@ function MDU.SetAllUnlocked(unlocked)
     end
     if _G.MyDruidBattleTextForeverAPI and _G.MyDruidBattleTextForeverAPI.SetLocked then
         pcall(_G.MyDruidBattleTextForeverAPI.SetLocked, not unlocked)
+    end
+    if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.SetLocked then
+        pcall(_G.MyDruidMapForeverAPI.SetLocked, not unlocked)
     end
     MDU.PrintMsg(unlocked and "Панели разблокированы для перетаскивания." or "Позиции панелей закреплены.")
 end

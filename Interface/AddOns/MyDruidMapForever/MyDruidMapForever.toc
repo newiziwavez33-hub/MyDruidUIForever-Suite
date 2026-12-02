@@ -1,0 +1,12 @@
+## Interface: 16001, 11508, 11509
+## Title: My Druid Map Forever
+## Notes: Квадратная миникарта в стиле MY Forever с веточками и когтями друида, координатами, часами и зумом колёсиком (/mdm).
+## Author: Antigravity
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Misc_Map02
+## SavedVariables: MyDruidMapForeverDB
+
+Theme.lua
+Core.lua
+MinimapSkin.lua
+Settings.lua

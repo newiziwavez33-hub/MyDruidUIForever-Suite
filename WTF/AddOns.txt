@@ -95,3 +95,4 @@ MyBuffsForever: enabled
 MyDruidUIForever: enabled
 MyDruidQuestForever: enabled
 MyDruidBattleTextForever: enabled
+MyDruidMapForever: enabled
