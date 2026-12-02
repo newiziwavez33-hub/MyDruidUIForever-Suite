@@ -825,6 +825,12 @@ local function GetSpellCooldownSafe(spellId)
 end
 
 local function InitDB()
+    -- Миграции прогоняем один раз за сессию: InitDB() зовётся из UpdatePowerBar и
+    -- UpdateHintGlow каждый кадр, а внутри ~40 проверок type() и цикл по 96 хоткеям.
+    local cached = MDM._db
+    if cached and _G.MyDruidMacroForeverDB == cached then
+        return cached
+    end
     if type(_G.MyDruidMacroForeverDB) ~= "table" then
         if type(_G.LookDruWarDB) == "table" and next(_G.LookDruWarDB) ~= nil then
             _G.MyDruidMacroForeverDB = _G.LookDruWarDB
@@ -980,7 +986,14 @@ local function InitDB()
     elseif db.hotkeys[1] and not db.hotkey then
         db.hotkey = db.hotkeys[1]
     end
+    MDM._db = db
     return db
+end
+
+-- Принудительный сброс кэша БД (после подмены/очистки SavedVariables).
+function MDM.InvalidateDB()
+    MDM._db = nil
+    return InitDB()
 end
 
 local function PrintMsg(msg)
@@ -9096,9 +9109,9 @@ OpenBuilderFrame = function(slotExtraIdx)
                         g._lastNW, g._lastNH = nw, nh
                         local db2 = InitDB()
                         db2.bookW, db2.bookH = nw, nh
+                        -- Только SetSize: пересборку делает OnSizeChanged (иначе layout/refresh
+                        -- выполнялись дважды за одно изменение размера).
                         f:SetSize(nw, nh)
-                        pcall(LayoutBuilderFrame, f)
-                        pcall(RefreshBuilderUI)
                     end
                 end)
             end
