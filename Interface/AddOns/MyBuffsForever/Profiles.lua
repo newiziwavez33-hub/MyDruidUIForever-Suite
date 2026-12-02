@@ -80,10 +80,14 @@ function Profiles:ResetPositions()
     for panelKey, def in pairs(MBF.DEFAULTS.panels) do
         local p = MBF.db.panels[panelKey]
         if p then
+            -- копируем, а не ссылаемся: иначе правки DEFAULTS протекают в профиль
             p.point = def.point
             p.relativePoint = def.relativePoint
             p.x = def.x
             p.y = def.y
+            p.scale = nil
+            p.alpha = nil
+            p.locked = false
         end
     end
     MBF.db.settingsPoint = nil
