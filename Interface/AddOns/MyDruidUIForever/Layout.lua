@@ -830,10 +830,22 @@ local function PaintOverlay(e)
     local sw, sh = ScreenWH()
     local w, h = FrameScreenSize(f)
     -- оверлей живёт в координатах UIParent (его скейл = ui)
-    ov:ClearAllPoints()
-    ov:SetSize(math.max(16, w / ui), math.max(16, h / ui))
-    ov:SetPoint("CENTER", UIParent, "CENTER", (scx - sw * 0.5) / ui, (scy - sh * 0.5) / ui)
-    ov:Show()
+    -- Перестановка якорей — самая дорогая часть: 10 раз в секунду на каждый
+    -- элемент это заметная работа. Двигаем только при реальном смещении.
+    local newW = math.max(16, w / ui)
+    local newH = math.max(16, h / ui)
+    local newX = (scx - sw * 0.5) / ui
+    local newY = (scy - sh * 0.5) / ui
+    if ov._gw ~= newW or ov._gh ~= newH then
+        ov._gw, ov._gh = newW, newH
+        ov:SetSize(newW, newH)
+    end
+    if ov._gx ~= newX or ov._gy ~= newY then
+        ov._gx, ov._gy = newX, newY
+        ov:ClearAllPoints()
+        ov:SetPoint("CENTER", UIParent, "CENTER", newX, newY)
+    end
+    if not ov:IsShown() then ov:Show() end
 
     local locked = Layout.IsLocked(e)
     local sel = (Layout.selected == e.id)
@@ -888,10 +900,14 @@ local function TickerOnUpdate(_, el)
             end
         end
     end
-    if self.t < 0.10 then return end
-    self.t = 0
-    for i = 1, #Elements do PaintOverlay(Elements[i]) end
-    if Layout.coords then Layout.UpdateCoords() end
+    -- Позиции панелей руками не двигаются чаще, чем раз в 0.2 c, а каждое
+    -- PaintOverlay переставляет якоря. 5 Гц вместо 10 достаточно, чтобы
+    -- перетаскивание оставалось плавным (драг идёт своим OnUpdate).
+    if self.t >= 0.20 then
+        self.t = 0
+        for i = 1, #Elements do PaintOverlay(Elements[i]) end
+        if Layout.coords then Layout.UpdateCoords() end
+    end
 end
 
 local function StartTicker()
