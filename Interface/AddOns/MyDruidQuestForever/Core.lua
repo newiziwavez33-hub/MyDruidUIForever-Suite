@@ -13,12 +13,12 @@ MDQ.DEFAULTS = {
     showZoneHeaders = true,
     showProgressBars = true,
     showLevel = true,
-    width = 304,
+    width = 316,
     height = 460,
     scale = 1.0,
     bgAlpha = 0.88,
     themePreset = "obsidian",
-    point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -22, -220 },
+    point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -20, -270 },
     settingsPoint = nil,
     minimap = { hide = false, angle = 210 },
     collapsedZones = {},
@@ -49,8 +49,12 @@ function MDQ.InitDB()
     if type(db.minimap) ~= "table" then db.minimap = { hide = false, angle = 210 } end
     if type(db.collapsedZones) ~= "table" then db.collapsedZones = {} end
     if type(db.point) ~= "table" or type(db.point[1]) ~= "string" then
-        db.point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -22, -220 }
+        db.point = { "TOPRIGHT", "UIParent", "TOPRIGHT", -20, -270 }
+    elseif db.point[1] == "TOPRIGHT" and db.point[3] == "TOPRIGHT" and db.point[4] == -22 and db.point[5] == -220 then
+        db.point[4] = -20
+        db.point[5] = -270
     end
+    if db.width == 304 then db.width = 316 end
     MDQ.db = db
     return db
 end

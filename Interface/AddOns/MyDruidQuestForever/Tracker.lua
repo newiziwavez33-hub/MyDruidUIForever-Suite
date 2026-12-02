@@ -193,7 +193,7 @@ local function CreateTrackerWindow()
 
     -- Header bar
     local hdr = CreateFrame("Frame", nil, f, Theme.BACKDROP_TEMPLATE)
-    hdr:SetHeight(28)
+    hdr:SetHeight(30)
     hdr:SetPoint("TOPLEFT", 1, -1)
     hdr:SetPoint("TOPRIGHT", -1, -1)
     hdr:EnableMouse(true)
@@ -283,11 +283,13 @@ local function CreateTrackerWindow()
 
     hTitle:SetPoint("RIGHT", zoneBtn, "LEFT", -6, 0)
     hTitle:SetJustifyH("LEFT")
+    if hTitle.SetWordWrap then hTitle:SetWordWrap(false) end
 
     -- Scroll body + vertical scrollbar
     scrollFrame = CreateFrame("ScrollFrame", "MyDruidQuestForeverScroll", f)
-    scrollFrame:SetPoint("TOPLEFT", hdr, "BOTTOMLEFT", 5, -4)
-    scrollFrame:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)
+    if scrollFrame.SetClipsChildren then pcall(scrollFrame.SetClipsChildren, scrollFrame, true) end
+    scrollFrame:SetPoint("TOPLEFT", hdr, "BOTTOMLEFT", 6, -5)
+    scrollFrame:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -18, 14)
     scrollFrame:EnableMouseWheel(true)
     f.scrollFrame = scrollFrame
 
@@ -418,9 +420,9 @@ function MDQ.RefreshTracker()
     trackerFrame.collapseBtn:SetPillText("-")
     scrollFrame:Show()
 
-    local tw = math.max(240, db.width or 304)
+    local tw = math.max(260, db.width or 316)
     local maxH = math.max(180, db.height or 460)
-    local contentW = tw - 22
+    local contentW = tw - 26
     scrollChild:SetWidth(contentW)
 
     ReleaseAllRows()
