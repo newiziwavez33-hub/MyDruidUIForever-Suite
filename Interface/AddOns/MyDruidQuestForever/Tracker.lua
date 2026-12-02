@@ -421,14 +421,28 @@ function MDQ.RefreshTracker()
         scrollBar._thumb:SetVertexColor(edge[1], edge[2], edge[3], 0.88)
     end
 
-    trackerFrame:SetScale(db.scale or 1.0)
+    -- SetScale пересчитывает всё поддерево окна; при неизменном масштабе
+    -- повторный вызов — чистая потеря кадров.
+    local sc = db.scale or 1.0
+    if trackerFrame._scale ~= sc then
+        trackerFrame._scale = sc
+        trackerFrame:SetScale(sc)
+    end
     local pt = db.point
     if type(pt) ~= "table" or type(pt[1]) ~= "string" then
         pt = { "TOPRIGHT", "Minimap", "BOTTOMRIGHT", 0, -28 }
         db.point = pt
     end
-    trackerFrame:ClearAllPoints()
-    trackerFrame:SetPoint(pt[1], _G[pt[2]] or UIParent, pt[3] or pt[1], pt[4] or 0, pt[5] or 0)
+    -- RefreshTracker вызывается на каждое QUEST_LOG_UPDATE (а в бою их много).
+    -- Перестановка якоря — сброс/пересчёт всего окна, поэтому применяем её
+    -- только когда точка действительно изменилась.
+    local ptKey = table.concat({ tostring(pt[1]), tostring(pt[2]), tostring(pt[3]),
+                                 tostring(pt[4] or 0), tostring(pt[5] or 0) }, "|")
+    if trackerFrame._ptKey ~= ptKey then
+        trackerFrame._ptKey = ptKey
+        trackerFrame:ClearAllPoints()
+        trackerFrame:SetPoint(pt[1], _G[pt[2]] or UIParent, pt[3] or pt[1], pt[4] or 0, pt[5] or 0)
+    end
 
     if db.locked then
         trackerFrame.grip:Hide()

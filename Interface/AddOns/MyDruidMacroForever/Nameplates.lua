@@ -1134,7 +1134,13 @@ do
             np:ClearAllPoints()
             np:SetParent(UIParent)
             np:Hide()
-            table.insert(freePool, np)
+            -- Пул не должен расти бесконечно: имяплейты в рейде появляются и
+            -- исчезают постоянно, и каждый «лишний» кадр — это живой набор
+            -- регионов, который клиент продолжает учитывать. Держим запас
+            -- 20 и просто перестаём копить сверх него.
+            if #freePool < 20 then
+                table.insert(freePool, np)
+            end
         elseif blizzPlate then
             ReclaimBlizzardUnitFrame(blizzPlate)
         end
@@ -1338,8 +1344,8 @@ do
         end
 
         -- Pre-warm pool out of combat so combat-spawned plates inherit pre-created AuraContainers
-        if not (InCombatLockdown and InCombatLockdown()) and #freePool < 10 then
-            local toWarm = 10 - #freePool
+        if not (InCombatLockdown and InCombatLockdown()) and #freePool < 20 then
+            local toWarm = 20 - #freePool
             for _ = 1, toWarm do
                 local pre = BuildNameplateFrame()
                 if pre then

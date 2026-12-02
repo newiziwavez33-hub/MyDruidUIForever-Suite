@@ -175,20 +175,17 @@ local function SkinSingleChatFrame(idx)
         end)
     end
 
-    if idx == 1 and not cf._mdcUserPlacedHooked and cf.HookScript and cf.SetUserPlaced then
-        cf._mdcUserPlacedHooked = true
-        pcall(cf.SetUserPlaced, cf, false)
-    end
-
     if idx == 1 and not cf._mdcSizeHooked and cf.HookScript then
         cf._mdcSizeHooked = true
         cf:HookScript("OnSizeChanged", function(self)
             local h = chatChrome[1]
-            if h and self.GetPoint then
-                h:ClearAllPoints()
-                h:SetPoint("TOPLEFT", self, "TOPLEFT", -8, 26)
-                h:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", 8, -8)
-            end
+            -- Рамка чата — защищённый фрейм: во время боя любая правка
+            -- якорей может дать «Interface action failed because of an AddOn».
+            if not h or not self.GetPoint then return end
+            if InCombatLockdown and InCombatLockdown() then return end
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", self, "TOPLEFT", -8, 26)
+            h:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", 8, -8)
         end)
     end
 

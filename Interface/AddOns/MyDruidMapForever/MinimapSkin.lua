@@ -256,7 +256,12 @@ local function BuildMapChrome()
         end)
     end
 
+    -- Координаты по умолчанию выключены, но кадровый тикер всё равно считал
+    -- таймер и 4 раза в секунду ходил в C_Map. Выходим сразу, если показывать
+    -- нечего: OnUpdate вызывается каждый кадр даже при скрытом фрейме.
     f:SetScript("OnUpdate", function(_, elapsed)
+        local db = MDMAP.InitDB()
+        if db.showCoords == false then return end
         coordTimer = coordTimer + (elapsed or 0)
         if coordTimer >= 0.25 then
             coordTimer = 0

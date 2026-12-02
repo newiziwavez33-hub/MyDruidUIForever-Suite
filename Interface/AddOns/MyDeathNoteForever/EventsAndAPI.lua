@@ -548,10 +548,13 @@ do
             end
             return
         elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
+            -- Горячий путь: в рейде этот обработчик вызывается десятки раз в
+            -- секунду. pcall вокруг CombatLogGetCurrentEventInfo — это создание
+            -- замыкания и защищённого вызова на КАЖДОЕ событие лога. Берём
+            -- значения напрямую: в актуальном клиенте функция есть всегда.
             local subEvent, srcGUID, srcName, srcFlags, dstGUID, dstName, dstFlags, a12, a13, a16
             if CombatLogGetCurrentEventInfo then
-                local ok, _, sEv, _, sG, sN, sFl, _, dG, dN, dFl, _, p12, p13, _, _, p16 = pcall(CombatLogGetCurrentEventInfo)
-                if not ok then return end
+                local sEv, sG, sN, sFl, _, dG, dN, dFl, _, p12, p13, _, _, p16 = CombatLogGetCurrentEventInfo()
                 subEvent, srcGUID, srcName, srcFlags, dstGUID, dstName, dstFlags, a12, a13, a16 = sEv, sG, sN, sFl, dG, dN, dFl, p12, p13, p16
             else
                 local e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, _, _, e16 = ...
@@ -564,6 +567,10 @@ do
                     a12, a13, a16 = e11, e12, e16
                 end
             end
+            if type(subEvent) ~= "string" then return end
+            -- SafeStr/SafeNum остаются: в 11.x строки могут быть «secret», и
+            -- любая операция с ними (включая :find) валит обработчик. Цена
+            -- шести вызовов на событие несопоставима с риском.
             subEvent = SafeStr(subEvent)
             srcGUID  = SafeStr(srcGUID)
             srcName  = SafeStr(srcName)

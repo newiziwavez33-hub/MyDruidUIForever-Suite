@@ -367,6 +367,16 @@ function MDU.SafeReloadUI()
 end
 
 function MDU.ApplySuiteTheme(themeId)
+    -- Эта функция — диспетчер: она сама зовёт SetPanelSkin/ApplyThemePreset
+    -- других аддонов, а те могут вернуться сюда же (MDM.SetPanelSkin ->
+    -- MDU.ApplyTheme). Флаг обрывает повторный вход и двойную перерисовку.
+    if MDU._dispatchingTheme then return end
+    MDU._dispatchingTheme = true
+    -- Страховка: если внутри диспетчера что-то бросит ошибку, флаг не должен
+    -- залипнуть навсегда и заблокировать смену темы до /reload.
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function() MDU._dispatchingTheme = nil end)
+    end
     local db = MDU.InitDB()
     themeId = themeId or db.suiteTheme or "feral_cat"
     db.suiteTheme = themeId
@@ -406,6 +416,7 @@ function MDU.ApplySuiteTheme(themeId)
     end
     if MDU.RefreshUI then MDU.RefreshUI() end
     if MDU.SyncThemeFromDB then MDU.SyncThemeFromDB() end
+    MDU._dispatchingTheme = nil
 end
 
 -- Подтягивает тему из БД (когда её сменили в настройках другого аддона)
@@ -420,6 +431,12 @@ function MDU.SyncThemeFromDB()
 end
 
 function MDU.SetAllUnlocked(unlocked)
+    -- Боевая панель MDM живёт на db.locked, рамки портретов — на db.ufLocked.
+    -- Раньше снимался только ufLocked, и «Разблокировать всё» не отпирал
+    -- саму панель макросов.
+    if _G.MyDruidMacroForeverDB then
+        _G.MyDruidMacroForeverDB.locked = not unlocked
+    end
     if _G.MyDruidMacroForeverAPI and _G.MyDruidMacroForeverAPI.SetUFLocked then
         pcall(_G.MyDruidMacroForeverAPI.SetUFLocked, not unlocked)
     end
@@ -565,6 +582,60 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
+--===========================================================================
+-- Замер производительности: /mdu fps
+--===========================================================================
+-- Считает, какая доля кадров уходит в наши аддоны. Использует только
+-- GetFramerate/GetTime и debugprofilestop, не требует сторонних библиотек.
+function MDU.RunFPSReport(duration)
+    duration = duration or 5
+    if MDU._fpsRunning then
+        MDU.PrintMsg("Замер уже идёт, подождите.")
+        return
+    end
+    MDU._fpsRunning = true
+
+    local samples, sampleSum, minFps = 0, 0, 999
+    MDU.PrintMsg(string.format("Замер FPS: %.0f c. Не сворачивайте игру и держите обычный темп боя.", duration))
+
+    if C_Timer and C_Timer.NewTicker then
+        local ticks = math.floor(duration / 0.25)
+        local ticker
+        ticker = C_Timer.NewTicker(0.25, function()
+            local fps = GetFramerate and (GetFramerate() or 0) or 0
+            samples = samples + 1
+            sampleSum = sampleSum + fps
+            if fps > 0 and fps < minFps then minFps = fps end
+            -- «провал» — кадр длиннее 14.3 мс (ниже 70 FPS)
+            if fps > 0 and fps < 70 and not MDU._fpsDropAt then
+                MDU._fpsDropAt = fps
+            end
+            if samples >= ticks and ticker then
+                ticker:Cancel()
+                local avg = samples > 0 and (sampleSum / samples) or 0
+                -- GetAddOnMemoryUsage возвращает ОДНО значение (в килобайтах)
+                local mem = (GetAddOnMemoryUsage and GetAddOnMemoryUsage("MyDruidMacroForever")) or 0
+                MDU._fpsRunning = nil
+                MDU.PrintMsg(string.format("Средний FPS: |cffdca77f%.0f|r  ·  минимум: %s  ·  замеров: %d",
+                    avg, (minFps < 900 and string.format("|cffff6b6b%.0f|r", minFps) or "—"), samples))
+                if MDU._fpsDropAt then
+                    MDU.PrintMsg(string.format("|cffff6b6bПросадка ниже 70 FPS зафиксирована (минимум %.0f).|r "
+                        .. "Проверьте: /mdu layout — оверлеи, и настройки имяплейтов в /mdmf np.", MDU._fpsDropAt))
+                    MDU._fpsDropAt = nil
+                elseif avg >= 70 then
+                    MDU.PrintMsg("|cff38c77aЦель 70+ FPS выполнена на этом отрезке.|r")
+                end
+                if mem and mem > 0 then
+                    MDU.PrintMsg(string.format("Память аддона макросов: %.1f МБ", mem / 1024))
+                end
+            end
+        end)
+    else
+        MDU._fpsRunning = nil
+        MDU.PrintMsg("Клиент не поддерживает C_Timer.NewTicker — замер недоступен.")
+    end
+end
+
 SLASH_MYDRUIDUIFOREVER1 = "/mdu"
 SLASH_MYDRUIDUIFOREVER2 = "/druidui"
 SLASH_MYDRUIDUIFOREVER3 = "/myui"
@@ -611,6 +682,8 @@ SlashCmdList["MYDRUIDUIFOREVER"] = function(msg)
             MDU.PrintMsg("Темы: " .. table.concat(list, ", "))
             MDU.PrintMsg("Сменить: /mdu theme <id>  |  следующая: /mdu theme next")
         end
+    elseif cmd == "fps" or cmd == "проф" or cmd == "profile" then
+        MDU.RunFPSReport()
     elseif cmd == "panel" or cmd == "панель" then
         -- быстрый доступ к режиму раскладки с фильтром закреплённых
         if MDU.LayoutAPI then

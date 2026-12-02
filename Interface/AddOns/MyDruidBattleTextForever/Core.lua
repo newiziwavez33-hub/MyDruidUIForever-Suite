@@ -30,6 +30,9 @@ function MDBT.PrintMsg(msg)
 end
 
 function MDBT.InitDB()
+    -- Миграции один раз: InitDB зовётся из Refresh/OnUpdate десятки раз.
+    local cached = MDBT.db
+    if cached and _G.MyDruidBattleTextForeverDB == cached then return cached end
     if type(_G.MyDruidBattleTextForeverDB) ~= "table" then
         _G.MyDruidBattleTextForeverDB = {}
     end

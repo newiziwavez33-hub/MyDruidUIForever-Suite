@@ -26,6 +26,9 @@ function MDC.PrintMsg(msg)
 end
 
 function MDC.InitDB()
+    -- Миграции один раз: InitDB зовётся из Refresh/OnUpdate десятки раз.
+    local cached = MDC.db
+    if cached and _G.MyDruidChatForeverDB == cached then return cached end
     if type(_G.MyDruidChatForeverDB) ~= "table" then
         _G.MyDruidChatForeverDB = {}
     end

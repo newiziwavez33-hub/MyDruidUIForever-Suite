@@ -830,10 +830,22 @@ local function PaintOverlay(e)
     local sw, sh = ScreenWH()
     local w, h = FrameScreenSize(f)
     -- оверлей живёт в координатах UIParent (его скейл = ui)
-    ov:ClearAllPoints()
-    ov:SetSize(math.max(16, w / ui), math.max(16, h / ui))
-    ov:SetPoint("CENTER", UIParent, "CENTER", (scx - sw * 0.5) / ui, (scy - sh * 0.5) / ui)
-    ov:Show()
+    -- Перестановка якорей — самая дорогая часть: 10 раз в секунду на каждый
+    -- элемент это заметная работа. Двигаем только при реальном смещении.
+    local newW = math.max(16, w / ui)
+    local newH = math.max(16, h / ui)
+    local newX = (scx - sw * 0.5) / ui
+    local newY = (scy - sh * 0.5) / ui
+    if ov._gw ~= newW or ov._gh ~= newH then
+        ov._gw, ov._gh = newW, newH
+        ov:SetSize(newW, newH)
+    end
+    if ov._gx ~= newX or ov._gy ~= newY then
+        ov._gx, ov._gy = newX, newY
+        ov:ClearAllPoints()
+        ov:SetPoint("CENTER", UIParent, "CENTER", newX, newY)
+    end
+    if not ov:IsShown() then ov:Show() end
 
     local locked = Layout.IsLocked(e)
     local sel = (Layout.selected == e.id)
@@ -888,10 +900,14 @@ local function TickerOnUpdate(_, el)
             end
         end
     end
-    if self.t < 0.10 then return end
-    self.t = 0
-    for i = 1, #Elements do PaintOverlay(Elements[i]) end
-    if Layout.coords then Layout.UpdateCoords() end
+    -- Позиции панелей руками не двигаются чаще, чем раз в 0.2 c, а каждое
+    -- PaintOverlay переставляет якоря. 5 Гц вместо 10 достаточно, чтобы
+    -- перетаскивание оставалось плавным (драг идёт своим OnUpdate).
+    if self.t >= 0.20 then
+        self.t = 0
+        for i = 1, #Elements do PaintOverlay(Elements[i]) end
+        if Layout.coords then Layout.UpdateCoords() end
+    end
 end
 
 local function StartTicker()
@@ -1661,16 +1677,22 @@ function Layout.RefreshRow(id)
     local e = ById[id]
     if not e then return end
     local locked = Layout.IsLocked(e)
-    row.lock:SetPillText(locked and "Закреплён" or "Свободно")
-    row.lock:SetVariant(locked and "crimson" or "emerald")
     local sel = (Layout.selected == e.id)
-    if sel then
-        Skin(row, { ACC[1] * 0.13, ACC[2] * 0.15, ACC[3] * 0.14, 0.96 }, ACC, 0.75, 1)
-        row.selBar:Show()
-    else
-        Skin(row, ROW_BG, HAIR, 0.10, 1)
-        row.selBar:Hide()
+    -- Скин строки и пилюля «закреплено/свободно» меняются только при смене
+    -- состояния: RefreshRows() вызывается на каждое движение и не должен
+    -- каждый раз пересобирать бэкдроп десятков строк.
+    local stateKey = (locked and "L" or "F") .. (sel and "S" or "")
+    if row._stateKey ~= stateKey then
+        row._stateKey = stateKey
+        row.lock:SetPillText(locked and "Закреплён" or "Свободно")
+        row.lock:SetVariant(locked and "crimson" or "emerald")
+        if sel then
+            Skin(row, { ACC[1] * 0.13, ACC[2] * 0.15, ACC[3] * 0.14, 0.96 }, ACC, 0.75, 1)
+        else
+            Skin(row, ROW_BG, HAIR, 0.10, 1)
+        end
     end
+    if sel then row.selBar:Show() else row.selBar:Hide() end
     if row.SetShown then
         -- SetShown отсутствует в старых сборках клиента — используем Show/Hide
         if elVisible(e) then row:Show() else row:Hide() end

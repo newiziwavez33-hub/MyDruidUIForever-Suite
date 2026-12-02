@@ -5,6 +5,7 @@ local inLane, outLane
 local activeNodes = {}
 local nodePool = {}
 local animFrame
+local OnAnimUpdate -- объявляется ниже; SpawnText перевзводит аниматор
 
 local MISS_RU = {
     MISS    = "Промах",
@@ -197,6 +198,10 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
     node._y = startY
     node._age = 0
     node._duration = db.duration or 1.65
+    if animFrame and not animFrame:IsShown() then
+        animFrame:Show()
+        animFrame:SetScript("OnUpdate", OnAnimUpdate)
+    end
     node._speed = 74 * (db.scrollSpeed or 1.0)
     node._maxAlpha = db.alpha or 0.96
     node:ClearAllPoints()
@@ -204,7 +209,7 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
     table.insert(activeNodes, node)
 end
 
-local function OnAnimUpdate(_, elapsed)
+function OnAnimUpdate(_, elapsed)
     local dt = math.min(0.05, elapsed or 0.016)
     for i = #activeNodes, 1, -1 do
         local node = activeNodes[i]
@@ -223,6 +228,12 @@ local function OnAnimUpdate(_, elapsed)
             node:SetPoint("CENTER", node._lane, "CENTER", node._xOff, node._y)
         end
     end
+    -- В простое не крутим OnUpdate: без узлов работа прерывается и
+    -- перезапускается из SpawnText().
+    if #activeNodes == 0 and animFrame then
+        animFrame:Hide()
+        animFrame:SetScript("OnUpdate", nil)
+    end
 end
 
 function MDBT.RefreshLanes()
@@ -231,10 +242,14 @@ function MDBT.RefreshLanes()
     local preset = (Theme.PRESETS and Theme.PRESETS[db.themePreset or "feral_cat"]) or Theme.PRESETS.feral_cat
     local edge = preset.edge
 
+    -- Фолбэк-таблицы: если в БД лежит битая точка якоря (nil/не таблица),
+    -- SetPoint упадёт на nil и полосы боевого текста исчезнут совсем.
+    local inP = (type(db.inPoint) == "table" and type(db.inPoint[1]) == "string") and db.inPoint or MDBT.DEFAULTS.inPoint
+    local outP = (type(db.outPoint) == "table" and type(db.outPoint[1]) == "string") and db.outPoint or MDBT.DEFAULTS.outPoint
     inLane:ClearAllPoints()
-    inLane:SetPoint(db.inPoint[1], _G[db.inPoint[2]] or UIParent, db.inPoint[3], db.inPoint[4] or 0, db.inPoint[5] or 0)
+    inLane:SetPoint(inP[1], _G[inP[2]] or UIParent, inP[3] or inP[1], inP[4] or 0, inP[5] or 0)
     outLane:ClearAllPoints()
-    outLane:SetPoint(db.outPoint[1], _G[db.outPoint[2]] or UIParent, db.outPoint[3], db.outPoint[4] or 0, db.outPoint[5] or 0)
+    outLane:SetPoint(outP[1], _G[outP[2]] or UIParent, outP[3] or outP[1], outP[4] or 0, outP[5] or 0)
 
     for _, lane in ipairs({ inLane, outLane }) do
         if db.locked then

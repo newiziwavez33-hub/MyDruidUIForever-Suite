@@ -802,10 +802,14 @@ local function GetSpellIconSafe(spellId, fallback)
     return fallback
 end
 
+-- Горячий путь: вызывается для каждой из 91 кнопки на проход кулдаунов
+-- (до 10 раз в секунду). pcall вокруг C-функции на каждый вызов — заметная
+-- цена; сами функции кулдаунов не бросают, поэтому защищённый вызов убран.
+-- «secret»-значения по-прежнему распознаются отдельно.
 local function GetSpellCooldownSafe(spellId)
     if C_Spell and C_Spell.GetSpellCooldown then
-        local ok, info = pcall(C_Spell.GetSpellCooldown, spellId)
-        if ok and type(info) == "table" then
+        local info = C_Spell.GetSpellCooldown(spellId)
+        if type(info) == "table" then
             if IsSecret(info.startTime) or IsSecret(info.duration) then
                 return info.startTime, info.duration, true
             end
@@ -813,18 +817,22 @@ local function GetSpellCooldownSafe(spellId)
         end
     end
     if GetSpellCooldown then
-        local ok, start, dur = pcall(GetSpellCooldown, spellId)
-        if ok then
-            if IsSecret(start) or IsSecret(dur) then
-                return start, dur, true
-            end
-            return SafeNum(start) or 0, SafeNum(dur) or 0, false
+        local start, dur = GetSpellCooldown(spellId)
+        if IsSecret(start) or IsSecret(dur) then
+            return start, dur, true
         end
+        return SafeNum(start) or 0, SafeNum(dur) or 0, false
     end
     return 0, 0, false
 end
 
 local function InitDB()
+    -- Миграции прогоняем один раз за сессию: InitDB() зовётся из UpdatePowerBar и
+    -- UpdateHintGlow каждый кадр, а внутри ~40 проверок type() и цикл по 96 хоткеям.
+    local cached = MDM._db
+    if cached and _G.MyDruidMacroForeverDB == cached then
+        return cached
+    end
     if type(_G.MyDruidMacroForeverDB) ~= "table" then
         if type(_G.LookDruWarDB) == "table" and next(_G.LookDruWarDB) ~= nil then
             _G.MyDruidMacroForeverDB = _G.LookDruWarDB
@@ -980,7 +988,14 @@ local function InitDB()
     elseif db.hotkeys[1] and not db.hotkey then
         db.hotkey = db.hotkeys[1]
     end
+    MDM._db = db
     return db
+end
+
+-- Принудительный сброс кэша БД (после подмены/очистки SavedVariables).
+function MDM.InvalidateDB()
+    MDM._db = nil
+    return InitDB()
 end
 
 local function PrintMsg(msg)
@@ -1177,6 +1192,8 @@ local function GetAquaticFormIndex()
 end
 
 local BAR_GAP           = 4
+local SETTINGS_WIN_W    = 396
+local SETTINGS_WIN_H    = 708
 local BAR_PAD           = 10
 local BAR_TOP_H         = 19
 local BAR_ROW_GAP       = 6
@@ -1516,19 +1533,31 @@ local function UpdatePowerBar(forceTracker)
     local trackerFrame = bar.trackerFrame
     if not cpFrame or not powerBar then return end
 
-    if db.showPowerBar == false then
-        if cpFrame.IsShown and cpFrame:IsShown() then cpFrame:Hide() end
-        if powerBar.IsShown and powerBar:IsShown() then powerBar:Hide() end
-        if trackerFrame and trackerFrame.IsShown and trackerFrame:IsShown() then trackerFrame:Hide() end
-        return
-    end
-    if cpFrame.IsShown and not cpFrame:IsShown() then cpFrame:Show() end
-    if powerBar.IsShown and not powerBar:IsShown() then powerBar:Show() end
-
     local now = (GetTime and SafeNum(GetTime())) or 0
-    if not forceTracker and PowerHUD._lastBarPulseAt and (now - PowerHUD._lastBarPulseAt) < 0.033 then
+
+    -- Вызывается из OnUpdate каждый кадр: сначала самый дешёвый гейт, потом
+    -- работа. 0.05 c = 20 обновлений в секунду вместо 30 — визуально
+    -- неотличимо, но треть тяжёлых UpdatePowerBar уходит.
+    if not forceTracker and PowerHUD._lastBarPulseAt and (now - PowerHUD._lastBarPulseAt) < 0.05 then
         return
     end
+
+    if db.showPowerBar == false then
+        if PowerHUD._barVisible ~= false then
+            PowerHUD._barVisible = false
+            if cpFrame.IsShown and cpFrame:IsShown() then cpFrame:Hide() end
+            if powerBar.IsShown and powerBar:IsShown() then powerBar:Hide() end
+            if trackerFrame and trackerFrame.IsShown and trackerFrame:IsShown() then trackerFrame:Hide() end
+        end
+        return
+    end
+    -- Show() зовём только при смене состояния: каждый кадр он не нужен.
+    if PowerHUD._barVisible ~= true then
+        PowerHUD._barVisible = true
+        if cpFrame.IsShown and not cpFrame:IsShown() then cpFrame:Show() end
+        if powerBar.IsShown and not powerBar:IsShown() then powerBar:Show() end
+    end
+
     PowerHUD._lastBarPulseAt = now
 
     local powerToken = nil
@@ -1548,7 +1577,13 @@ local function UpdatePowerBar(forceTracker)
             if PowerHUD._lastTok ~= powerToken and powerBar.SetStatusBarColor then
                 powerBar:SetStatusBarColor(0.95, 0.78, 0.20, 0.95)
             end
-            powerText:SetText(string.format("%d / %d", cur, mx))
+            -- В SetText уходит одинаковый текст на каждом тике энергии:
+            -- пишем только при реальном изменении строки.
+            local label = string.format("%d / %d", cur, mx)
+            if PowerHUD._label ~= label then
+                PowerHUD._label = label
+                powerText:SetText(label)
+            end
         end
         if db.showTick ~= false then
             local dt = (now - PowerHUD.lastTick) % PowerHUD.tickLen
@@ -1569,7 +1604,11 @@ local function UpdatePowerBar(forceTracker)
             if PowerHUD._lastTok ~= powerToken and powerBar.SetStatusBarColor then
                 powerBar:SetStatusBarColor(0.788, 0.240, 0.280, 0.95)
             end
-            powerText:SetText(string.format("%d / %d", cur, mx))
+            local label = string.format("%d / %d", cur, mx)
+            if PowerHUD._label ~= label then
+                PowerHUD._label = label
+                powerText:SetText(label)
+            end
         end
         if tickSpark:IsShown() then tickSpark:Hide() end
     else
@@ -1582,7 +1621,11 @@ local function UpdatePowerBar(forceTracker)
             if PowerHUD._lastTok ~= powerToken and powerBar.SetStatusBarColor then
                 powerBar:SetStatusBarColor(0.22, 0.56, 0.94, 0.95)
             end
-            powerText:SetText(string.format("%d%%", math.floor((cur / mx) * 100 + 0.5)))
+            local label = string.format("%d%%", math.floor((cur / mx) * 100 + 0.5))
+            if PowerHUD._label ~= label then
+                PowerHUD._label = label
+                powerText:SetText(label)
+            end
         end
         if tickSpark:IsShown() then tickSpark:Hide() end
     end
@@ -4362,9 +4405,24 @@ do
         end
     end
 
+    -- Стоимость заклинания не меняется от тика к тику, а эта функция
+    -- вызывается для каждой из 91 кнопки несколько раз в секунду.
+    -- Кэшируем извлечённую стоимость: manaCost / hasOtherCost.
+    MDM._costCache = MDM._costCache or {}
+
     function MDM.IsSpellOutOfMana(spellRef)
         if not spellRef then return false end
+        local cached = MDM._costCache[spellRef]
+        if cached then
+            if cached.hasOtherCost then return false end
+            if cached.manaCost then
+                local curMana = UnitPower and SafeNum(UnitPower("player", 0))
+                return curMana ~= nil and curMana < cached.manaCost
+            end
+            -- кэш «стоимости нет» — сразу к проверке IsSpellUsable ниже
+        end
         local sawNonManaCost = false
+        local manaCost = nil
         local getCost = (C_Spell and C_Spell.GetSpellPowerCost) or GetSpellPowerCost
         if getCost then
             local okC, costs = pcall(getCost, spellRef)
@@ -4374,13 +4432,17 @@ do
                         local pType = SafeNum(ci.type)
                         local cVal = SafeNum(ci.cost) or SafeNum(ci.minCost)
                         if pType == 0 and cVal and cVal > 0 then
-                            local curMana = UnitPower and SafeNum(UnitPower("player", 0))
-                            if curMana ~= nil then
-                                return curMana < cVal
-                            end
+                            manaCost = cVal
                         elseif pType ~= nil and cVal and cVal > 0 then
                             sawNonManaCost = true
                         end
+                    end
+                end
+                MDM._costCache[spellRef] = { manaCost = manaCost, hasOtherCost = sawNonManaCost }
+                if manaCost then
+                    local curMana = UnitPower and SafeNum(UnitPower("player", 0))
+                    if curMana ~= nil then
+                        return curMana < manaCost
                     end
                 end
                 if sawNonManaCost then
@@ -4401,7 +4463,16 @@ do
         return false
     end
 
-    function MDM.UpdateManaVisuals()
+    function MDM.UpdateManaVisuals(force)
+        -- Перебор всех 91 кнопки с IsSpellOutOfMana на каждой. Вызывается из
+        -- UpdateCooldownVisuals (тот троттлится ПОСЛЕ этого вызова), а также
+        -- из UNIT_POWER_UPDATE — то есть в бою очень часто. Ограничиваем
+        -- 10 Гц: подсветка «нет маны» не требует большей частоты.
+        local now = GetTime and SafeNum(GetTime()) or 0
+        if not force and now > 0 and (now - (MDM._lastManaAt or 0)) < 0.10 then
+            return
+        end
+        MDM._lastManaAt = now
         for i = 1, #buttons do
             local b = buttons[i]
             if b then
@@ -4428,11 +4499,13 @@ do
 end
 
 UpdateCooldownVisuals = function(force)
-    if MDM.UpdateManaVisuals then MDM.UpdateManaVisuals() end
+    -- Гейт троттлинга стоял ПОСЛЕ обновления маны, поэтому «тяжёлый» перебор
+    -- кнопок выполнялся даже когда сам кулдаун-проход отбрасывался.
     local now = GetTime and SafeNum(GetTime()) or 0
     if not force and now > 0 and (now - lastCooldownRefreshAt) < 0.08 then
         return
     end
+    if MDM.UpdateManaVisuals then MDM.UpdateManaVisuals(force) end
     lastCooldownRefreshAt = now
     for i = 1, #buttons do
         local b = buttons[i]
@@ -4794,7 +4867,18 @@ do
         if sid and now > 0 then
             local rn = GetSpellNameSafe(sid)
             local norm = NormalizeSpellKey(rn)
-            if norm then Advisor.lastCastByNorm[norm] = now end
+            if norm then
+                Advisor.lastCastByNorm[norm] = now
+                -- Таблица пополняется на каждый каст и раньше росла вечно:
+                -- за долгую сессию это тысячи ключей, которые никто не чистит.
+                -- Читаются только записи за последние 30 c, остальное — мусор.
+                Advisor._castSeq = (Advisor._castSeq or 0) + 1
+                if Advisor._castSeq % 64 == 0 then
+                    for k, at in pairs(Advisor.lastCastByNorm) do
+                        if now - at > 120 then Advisor.lastCastByNorm[k] = nil end
+                    end
+                end
+            end
         end
     end
 
@@ -4990,7 +5074,11 @@ do
             return
         end
         Advisor._hintHiddenAll = false
-        if force or Advisor.lastEvalAt < 0 or (now - Advisor.lastEvalAt) >= 0.10 then
+        -- 0.25 c вместо 0.10: PickRecommendedSlot перебирает всю ротацию
+        -- (UnitAura по баффам, IsSpellReadyNow, CheckSpellInRange). Все
+        -- значимые события (каст, смена цели, аура, энергия, CP) и так
+        -- вызывают UpdateHintGlow(true) — им пересчёт не нужен.
+        if force or Advisor.lastEvalAt < 0 or (now - Advisor.lastEvalAt) >= 0.25 then
             Advisor.lastEvalAt = now
             local slotId, reason, col, isInt = Advisor.PickRecommendedSlot()
             Advisor.activeSlot = slotId
@@ -5083,6 +5171,13 @@ do
 end
 
 bar:SetScript("OnUpdate", function()
+    -- Раньше здесь каждый кадр вызывались обе функции, и таймеры внутри них
+    -- всё равно отбрасывали работу. Дешевле не заходить вовсе: 30 обращений
+    -- в секунду вместо 60 убирают заметную часть покадровой нагрузки в
+    -- рейде, где и без того много событий.
+    local now = (GetTime and SafeNum(GetTime())) or 0
+    if now - (bar._hbAt or 0) < 0.03 then return end
+    bar._hbAt = now
     Advisor.UpdateHintGlow(false)
     UpdatePowerBar()
 end)
@@ -5837,8 +5932,19 @@ local function SetPanelSkin(skinId)
     if MDM.ApplyUnitFrameSkin then
         MDM.ApplyUnitFrameSkin()
     end
-    if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
-        pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, skinId)
+    -- Тема — общая для сборки: сообщаем движку MyDruidUIForever, чтобы он
+    -- перекрасил окна/колодцы/кнопки и разослал тему остальным аддонам.
+    -- Без этого смена темы в MDM красила только панель макросов и баффы.
+    -- Guard: MDU.ApplySuiteTheme сам вызывает SetPanelSkin — без флага
+    -- получился бы бесконечный цикл MDU -> MDM -> MDU.
+    if not MDM._applyingTheme then
+        if _G.MyDruidUIForeverAPI and _G.MyDruidUIForeverAPI.ApplyTheme then
+            MDM._applyingTheme = true
+            pcall(_G.MyDruidUIForeverAPI.ApplyTheme, skinId)
+            MDM._applyingTheme = nil
+        elseif _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
+            pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, skinId)
+        end
     end
     if RefreshSettingsUI then RefreshSettingsUI() end
     PrintMsg("Выбран скин панели: |cffdca77f" .. PANEL_SKINS[skinId].name .. "|r")
@@ -6074,7 +6180,7 @@ OpenSettingsFrame = function()
     if not settingsFrame then
         local sDb = InitDB()
         local f = CreateFrame("Frame", "LookDruWarSettingsFrame", UIParent, BACKDROP_TEMPLATE)
-        f:SetSize(396, 708)
+        f:SetSize(SETTINGS_WIN_W, SETTINGS_WIN_H)
         local sPt = type(sDb.settingsPoint) == "table" and type(sDb.settingsPoint[1]) == "string" and sDb.settingsPoint or nil
         if sPt then
             f:SetPoint(sPt[1], _G[sPt[2]] or UIParent, sPt[3] or sPt[1], SafeNum(sPt[4]) or 0, SafeNum(sPt[5]) or 0)
@@ -6115,20 +6221,34 @@ OpenSettingsFrame = function()
         skinHdr:SetPoint("TOPLEFT", 16, -62)
         LDWTheme.ApplyFont(skinHdr, "bold", 11)
         skinHdr:SetTextColor(1, 1, 1, 0.56)
-        skinHdr:SetText("РАСТРОВЫЙ СКИН ПАНЕЛИ (" .. tostring(#PANEL_SKIN_ORDER) .. " ВАРИАНТА)")
+        local skinCount = #PANEL_SKIN_ORDER
+        local skM10, skM100 = skinCount % 10, skinCount % 100
+        local skWord = "ВАРИАНТОВ"
+        if skM10 == 1 and skM100 ~= 11 then
+            skWord = "ВАРИАНТ"
+        elseif skM10 >= 2 and skM10 <= 4 and (skM100 < 12 or skM100 > 14) then
+            skWord = "ВАРИАНТА"
+        end
+        skinHdr:SetText("РАСТРОВЫЙ СКИН ПАНЕЛИ (" .. tostring(skinCount) .. " " .. skWord .. ")")
 
+        -- Сетка 3 x 3: девять тем умещаются выше первого нижнего контрола (-306),
+        -- иначе карточки наезжают на кнопки размера/масштаба и перехватывают их клики.
+        local SKIN_COLS, SKIN_CARD_W, SKIN_CARD_H = 3, 116, 62
+        local SKIN_GAP_X, SKIN_GAP_Y, SKIN_TOP = 8, 8, -82
         f.skinCards = {}
-        for i = 1, #PANEL_SKIN_ORDER do
+        for i = 1, skinCount do
             local sid = PANEL_SKIN_ORDER[i]
             local skin = PANEL_SKINS[sid]
+            local col = (i - 1) % SKIN_COLS
+            local row = math.floor((i - 1) / SKIN_COLS)
             local card = CreateFrame("Button", nil, f, BACKDROP_TEMPLATE)
-            card:SetSize(364, 56)
-            card:SetPoint("TOPLEFT", 16, -82 - (i - 1) * 62)
+            card:SetSize(SKIN_CARD_W, SKIN_CARD_H)
+            card:SetPoint("TOPLEFT", 16 + col * (SKIN_CARD_W + SKIN_GAP_X), SKIN_TOP - row * (SKIN_CARD_H + SKIN_GAP_Y))
             LDWTheme.ApplyWellSkin(card)
 
             local thumbFrame = CreateFrame("Frame", nil, card, BACKDROP_TEMPLATE)
-            thumbFrame:SetSize(74, 38)
-            thumbFrame:SetPoint("LEFT", 10, 0)
+            thumbFrame:SetSize(SKIN_CARD_W - 12, 24)
+            thumbFrame:SetPoint("TOPLEFT", 6, -6)
             LDWTheme.ApplyBackdrop(thumbFrame, skin.barBg[1], skin.barBg[2], skin.barBg[3], 0.96, skin.barEdge[1], skin.barEdge[2], skin.barEdge[3], 0.72, 1)
 
             local sw1 = thumbFrame:CreateTexture(nil, "ARTWORK")
@@ -6141,29 +6261,36 @@ OpenSettingsFrame = function()
             end
             card.previewTex = sw1
 
-            local st = card:CreateFontString(nil, "OVERLAY")
-            st:SetPoint("TOPRIGHT", -12, -10)
-            LDWTheme.ApplyFont(st, "semibold", 11)
-            card.statusTxt = st
-
             local cName = card:CreateFontString(nil, "OVERLAY")
-            cName:SetPoint("TOPLEFT", thumbFrame, "TOPRIGHT", 10, -1)
-            cName:SetPoint("RIGHT", st, "LEFT", -8, 0)
+            cName:SetPoint("TOPLEFT", 6, -34)
+            cName:SetWidth(SKIN_CARD_W - 12)
             cName:SetJustifyH("LEFT")
             if cName.SetWordWrap then cName:SetWordWrap(false) end
-            LDWTheme.ApplyFont(cName, "bold", 12)
+            LDWTheme.ApplyFont(cName, "bold", 9.2)
             cName:SetText("|cffffffff" .. skin.name .. "|r")
+            card.nameTxt = cName
 
-            local cDesc = card:CreateFontString(nil, "OVERLAY")
-            cDesc:SetPoint("TOPLEFT", thumbFrame, "TOPRIGHT", 10, -19)
-            cDesc:SetPoint("RIGHT", -12, 0)
-            cDesc:SetJustifyH("LEFT")
-            if cDesc.SetWordWrap then cDesc:SetWordWrap(false) end
-            LDWTheme.ApplyFont(cDesc, "regular", 10)
-            cDesc:SetTextColor(1, 1, 1, 0.58)
-            cDesc:SetText(skin.desc)
+            local st = card:CreateFontString(nil, "OVERLAY")
+            st:SetPoint("BOTTOMLEFT", 6, 6)
+            st:SetWidth(SKIN_CARD_W - 12)
+            st:SetJustifyH("LEFT")
+            LDWTheme.ApplyFont(st, "semibold", 8.2)
+            card.statusTxt = st
 
             card:SetScript("OnClick", function() SetPanelSkin(sid) end)
+            if GameTooltip then
+                card:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:AddLine(tostring(skin.name or sid), 1, 0.86, 0.42)
+                    if skin.desc then
+                        GameTooltip:AddLine(tostring(skin.desc), 0.92, 0.92, 0.92, true)
+                    end
+                    GameTooltip:Show()
+                end)
+                card:SetScript("OnLeave", function()
+                    if GameTooltip then GameTooltip:Hide() end
+                end)
+            end
             f.skinCards[i] = card
         end
 
@@ -6396,8 +6523,9 @@ OpenSettingsFrame = function()
 
     if settingsFrame.SetScale and UIParent and UIParent.GetHeight then
         local screenH = SafeNum(UIParent:GetHeight()) or 900
-        if screenH > 0 and (708 > screenH * 0.90) then
-            settingsFrame:SetScale(math.max(0.72, (screenH * 0.90) / 708))
+        local wantH = SafeNum(settingsFrame.GetHeight and settingsFrame:GetHeight()) or SETTINGS_WIN_H
+        if screenH > 0 and wantH > screenH * 0.90 then
+            settingsFrame:SetScale(math.max(0.72, (screenH * 0.90) / wantH))
         else
             settingsFrame:SetScale(1.0)
         end
@@ -9072,9 +9200,9 @@ OpenBuilderFrame = function(slotExtraIdx)
                         g._lastNW, g._lastNH = nw, nh
                         local db2 = InitDB()
                         db2.bookW, db2.bookH = nw, nh
+                        -- Только SetSize: пересборку делает OnSizeChanged (иначе layout/refresh
+                        -- выполнялись дважды за одно изменение размера).
                         f:SetSize(nw, nh)
-                        pcall(LayoutBuilderFrame, f)
-                        pcall(RefreshBuilderUI)
                     end
                 end)
             end
@@ -9516,6 +9644,8 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
             MDM._pendingMacroApply = true
             return
         end
+        -- Стоимость заклинаний могла измениться (новый ранг, спей, уровень)
+        if MDM._costCache then wipe(MDM._costCache) end
         ScanPlayerSpellbook()
         UpgradeDBSpellRanks()
         ApplySecureMacro()
@@ -9648,6 +9778,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
             MDM._pendingSpecSwitch = true
             return
         end
+        if MDM._costCache then wipe(MDM._costCache) end
         if MDM.TryAutoSwitchBySpec then MDM.TryAutoSwitchBySpec() end
         ScanPlayerSpellbook()
         ApplySecureMacro()

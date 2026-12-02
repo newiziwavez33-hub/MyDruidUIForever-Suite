@@ -84,6 +84,11 @@ function Profiles:ResetPositions()
             p.relativePoint = def.relativePoint
             p.x = def.x
             p.y = def.y
+            -- Сброс должен возвращать и геометрию, иначе панель остаётся
+            -- уменьшенной/прозрачной/закреплённой после «Сбросить позиции».
+            p.scale = def.scale or 1.0
+            p.alpha = def.alpha or 1.0
+            p.locked = def.locked
         end
     end
     MBF.db.settingsPoint = nil

@@ -23,6 +23,9 @@ function MDMAP.PrintMsg(msg)
 end
 
 function MDMAP.InitDB()
+    -- Миграции один раз: InitDB зовётся из Refresh/OnUpdate десятки раз.
+    local cached = MDMAP.db
+    if cached and _G.MyDruidMapForeverDB == cached then return cached end
     if type(_G.MyDruidMapForeverDB) ~= "table" then
         _G.MyDruidMapForeverDB = {}
     end
