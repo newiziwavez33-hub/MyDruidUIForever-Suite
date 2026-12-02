@@ -16,6 +16,14 @@ local function AcquireRow(parent)
         hl:SetTexture(Theme.TEX_WHITE)
         hl:SetVertexColor(1, 1, 1, 0.06)
 
+        local accentBar = row:CreateTexture(nil, "OVERLAY")
+        accentBar:SetWidth(3)
+        accentBar:SetPoint("TOPLEFT", 1, -1)
+        accentBar:SetPoint("BOTTOMLEFT", 1, 1)
+        accentBar:SetTexture(Theme.TEX_WHITE)
+        accentBar:Hide()
+        row.accentBar = accentBar
+
         local chev = row:CreateTexture(nil, "ARTWORK")
         chev:SetSize(10, 10)
         chev:SetTexture(MDQ.MEDIA.chevron or Theme.TEX_WHITE)
@@ -33,10 +41,15 @@ local function AcquireRow(parent)
         badge:SetJustifyH("RIGHT")
         row.badge = badge
 
-        local itemIcon = row:CreateTexture(nil, "ARTWORK")
-        itemIcon:SetSize(20, 20)
+        local itemBtn = CreateFrame("Button", nil, row, Theme.BACKDROP_TEMPLATE)
+        itemBtn:SetSize(22, 22)
+        Theme.ApplyBackdrop(itemBtn, 0.04, 0.05, 0.08, 0.9, 0.86, 0.65, 0.50, 0.65, 1)
+        local itemIcon = itemBtn:CreateTexture(nil, "ARTWORK")
+        itemIcon:SetPoint("TOPLEFT", 2, -2)
+        itemIcon:SetPoint("BOTTOMRIGHT", -2, 2)
         if itemIcon.SetTexCoord then itemIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-        itemIcon:Hide()
+        itemBtn:Hide()
+        row.itemBtn = itemBtn
         row.itemIcon = itemIcon
 
         row.objLines = {}
@@ -52,8 +65,14 @@ local function ReleaseAllRows()
         local r = table.remove(activeRows, i)
         r._quest = nil
         r._zone = nil
+        if r.accentBar then r.accentBar:Hide() end
         if r.chev then r.chev:Hide() end
-        if r.itemIcon then r.itemIcon:Hide() end
+        if r.itemBtn then
+            r.itemBtn:SetScript("OnClick", nil)
+            r.itemBtn:SetScript("OnEnter", nil)
+            r.itemBtn:SetScript("OnLeave", nil)
+            r.itemBtn:Hide()
+        end
         for _, ol in ipairs(r.objLines or {}) do
             if ol.dot then ol.dot:Hide() end
             ol.txt:Hide()
@@ -209,12 +228,27 @@ local function CreateTrackerWindow()
     hTitle:SetText("Задания")
     f.hTitle = hTitle
 
+    local function AttachTip(btn, title, line)
+        if not btn or not btn.HookScript then return end
+        btn:HookScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(title, 0.86, 0.65, 0.50)
+            if line then GameTooltip:AddLine(line, 0.88, 0.90, 0.95) end
+            GameTooltip:Show()
+        end)
+        btn:HookScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+    end
+
     local collapseBtn = Theme.CreatePillBtn(hdr, { width = 20, height = 18, text = "-", variant = "slate", fontSize = 11 }, function()
         local d = MDQ.InitDB()
         d.collapsed = not (d.collapsed == true)
         MDQ.RefreshTracker()
     end)
     collapseBtn:SetPoint("RIGHT", -5, 0)
+    AttachTip(collapseBtn, "Свернуть / развернуть список")
     f.collapseBtn = collapseBtn
 
     local cfgBtn = Theme.CreatePillBtn(hdr, { width = 22, height = 18, text = "", variant = "bronze", fontSize = 10 }, function()
@@ -226,15 +260,29 @@ local function CreateTrackerWindow()
     cfgIcon:SetPoint("CENTER", 0, 0)
     cfgIcon:SetTexture(MDQ.MEDIA.settings or Theme.TEX_WHITE)
     cfgIcon:SetVertexColor(0.96, 0.86, 0.72, 1)
+    AttachTip(cfgBtn, "Настройки трекера (/mdq)")
     f.cfgBtn = cfgBtn
 
-    local filterBtn = Theme.CreatePillBtn(hdr, { width = 44, height = 18, text = "Все", variant = "slate", fontSize = 9.5 }, function()
+    local filterBtn = Theme.CreatePillBtn(hdr, { width = 42, height = 18, text = "Все", variant = "slate", fontSize = 9.5 }, function()
         local d = MDQ.InitDB()
         d.showOnlyWatched = not (d.showOnlyWatched == true)
         MDQ.RefreshTracker()
     end)
     filterBtn:SetPoint("RIGHT", cfgBtn, "LEFT", -3, 0)
+    AttachTip(filterBtn, "Фильтр отслеживания", "Переключение: Все задания / Только отслеживаемые")
     f.filterBtn = filterBtn
+
+    local zoneBtn = Theme.CreatePillBtn(hdr, { width = 42, height = 18, text = "Зона", variant = "slate", fontSize = 9.5 }, function()
+        local d = MDQ.InitDB()
+        d.onlyCurrentZone = not (d.onlyCurrentZone == true)
+        MDQ.RefreshTracker()
+    end)
+    zoneBtn:SetPoint("RIGHT", filterBtn, "LEFT", -3, 0)
+    AttachTip(zoneBtn, "Фильтр по локации", "Показывать только задания текущей зоны")
+    f.zoneBtn = zoneBtn
+
+    hTitle:SetPoint("RIGHT", zoneBtn, "LEFT", -6, 0)
+    hTitle:SetJustifyH("LEFT")
 
     -- Scroll body + vertical scrollbar
     scrollFrame = CreateFrame("ScrollFrame", "MyDruidQuestForeverScroll", f)
@@ -343,9 +391,19 @@ function MDQ.RefreshTracker()
 
     trackerFrame.filterBtn:SetPillText(db.showOnlyWatched and "Отсл." or "Все")
     trackerFrame.filterBtn:SetVariant(db.showOnlyWatched and "amber" or "slate")
+    if trackerFrame.zoneBtn then
+        trackerFrame.zoneBtn:SetVariant(db.onlyCurrentZone and "emerald" or "slate")
+    end
 
     local zones, totalActive, maxQuests = MDQ.CollectQuests()
-    trackerFrame.hTitle:SetText(string.format("Активные задания: %d/%d", totalActive or 0, maxQuests or 40))
+    local readyCount = 0
+    for _, zg in ipairs(zones) do
+        for _, q in ipairs(zg.quests) do
+            if q.isComplete then readyCount = readyCount + 1 end
+        end
+    end
+    local readySuffix = (readyCount > 0) and string.format(" |cff38c77a(%d гтв)|r", readyCount) or ""
+    trackerFrame.hTitle:SetText(string.format("Задания: %d/%d%s", totalActive or 0, maxQuests or 40, readySuffix))
 
     if db.collapsed then
         trackerFrame.collapseBtn:SetPillText("+")
@@ -370,16 +428,26 @@ function MDQ.RefreshTracker()
 
     if #zones == 0 then
         local emptyRow = AcquireRow(scrollChild)
-        emptyRow:SetSize(contentW, 38)
+        emptyRow:SetSize(contentW, 48)
         emptyRow:SetPoint("TOPLEFT", 0, y)
-        Theme.ApplyBackdrop(emptyRow, 0.04, 0.05, 0.08, 0.55, edge[1], edge[2], edge[3], 0.16, 1)
+        Theme.ApplyBackdrop(emptyRow, 0.04, 0.05, 0.08, 0.65, edge[1], edge[2], edge[3], 0.25, 1)
         emptyRow.title:ClearAllPoints()
-        emptyRow.title:SetPoint("CENTER", 0, 0)
-        emptyRow.title:SetText(db.showOnlyWatched and "Нет отслеживаемых заданий" or "Журнал заданий пуст")
-        emptyRow.title:SetTextColor(0.75, 0.80, 0.88, 0.85)
-        emptyRow.badge:SetText("")
+        emptyRow.title:SetPoint("CENTER", 0, 6)
+        local hasFilter = db.showOnlyWatched or db.onlyCurrentZone
+        emptyRow.title:SetText(db.onlyCurrentZone and "Нет заданий в текущей зоне" or (db.showOnlyWatched and "Нет отслеживаемых заданий" or "Журнал заданий пуст"))
+        emptyRow.title:SetTextColor(0.84, 0.88, 0.96, 0.90)
+        emptyRow.badge:ClearAllPoints()
+        emptyRow.badge:SetPoint("CENTER", 0, -10)
+        emptyRow.badge:SetText(hasFilter and "|cffdca77fНажмите, чтобы показать все задания|r" or "")
+        if hasFilter then
+            emptyRow:SetScript("OnClick", function()
+                db.showOnlyWatched = false
+                db.onlyCurrentZone = false
+                MDQ.RefreshTracker()
+            end)
+        end
         table.insert(activeRows, emptyRow)
-        y = y - 42
+        y = y - 52
     else
         for _, zg in ipairs(zones) do
             local zCollapsed = (db.collapsedZones[zg.zone] == true)
@@ -388,6 +456,14 @@ function MDQ.RefreshTracker()
                 zRow:SetSize(contentW, 22)
                 zRow:SetPoint("TOPLEFT", 0, y)
                 Theme.ApplyBackdrop(zRow, bg[1] * 1.4, bg[2] * 1.4, bg[3] * 1.4, 0.85, edge[1], edge[2], edge[3], zg.isCurrent and 0.65 or 0.25, 1)
+                if zRow.accentBar then
+                    if zg.isCurrent then
+                        zRow.accentBar:SetVertexColor(acc[1], acc[2], acc[3], 0.95)
+                        zRow.accentBar:Show()
+                    else
+                        zRow.accentBar:Hide()
+                    end
+                end
 
                 zRow.chev:ClearAllPoints()
                 zRow.chev:SetPoint("LEFT", 7, 0)
@@ -412,9 +488,26 @@ function MDQ.RefreshTracker()
                 zRow.badge:SetText(tostring(#zg.quests))
                 zRow.badge:SetTextColor(edge[1], edge[2], edge[3], 0.90)
                 zRow._zone = zg.zone
-                zRow:SetScript("OnClick", function(self)
-                    db.collapsedZones[self._zone] = not (db.collapsedZones[self._zone] == true)
+                zRow:SetScript("OnClick", function(self, btn)
+                    if btn == "RightButton" then
+                        local targetState = not (db.collapsedZones[self._zone] == true)
+                        for _, zgrp in ipairs(zones) do
+                            db.collapsedZones[zgrp.zone] = targetState
+                        end
+                    else
+                        db.collapsedZones[self._zone] = not (db.collapsedZones[self._zone] == true)
+                    end
                     MDQ.RefreshTracker()
+                end)
+                zRow:SetScript("OnEnter", function(self)
+                    if not GameTooltip then return end
+                    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+                    GameTooltip:AddLine(self._zone or "", acc[1], acc[2], acc[3])
+                    GameTooltip:AddLine("ЛКМ: Свернуть/развернуть зону | ПКМ: Все зоны", 0.65, 0.72, 0.82)
+                    GameTooltip:Show()
+                end)
+                zRow:SetScript("OnLeave", function()
+                    if GameTooltip then GameTooltip:Hide() end
                 end)
                 table.insert(activeRows, zRow)
                 y = y - 25
@@ -427,16 +520,43 @@ function MDQ.RefreshTracker()
                     local dr, dg, dbb = GetQuestDiffColor(q.level)
                     local bCol = q.isComplete and Theme.PALETTE.emerald or (q.isFailed and Theme.PALETTE.crimson or edge)
                     Theme.ApplyBackdrop(qRow, 0.04, 0.05, 0.085, 0.78, bCol[1], bCol[2], bCol[3], q.isComplete and 0.65 or 0.24, 1)
+                    if qRow.accentBar then
+                        if q.isComplete then
+                            qRow.accentBar:SetVertexColor(0.22, 0.86, 0.48, 0.95)
+                            qRow.accentBar:Show()
+                        elseif q.isFailed then
+                            qRow.accentBar:SetVertexColor(0.92, 0.30, 0.34, 0.95)
+                            qRow.accentBar:Show()
+                        else
+                            qRow.accentBar:Hide()
+                        end
+                    end
 
                     local leftPad = 8
-                    if q.itemIcon then
-                        qRow.itemIcon:ClearAllPoints()
-                        qRow.itemIcon:SetPoint("TOPLEFT", 7, -7)
+                    if q.itemIcon and qRow.itemBtn then
+                        qRow.itemBtn:ClearAllPoints()
+                        qRow.itemBtn:SetPoint("TOPLEFT", 7, -6)
                         qRow.itemIcon:SetTexture(q.itemIcon)
-                        qRow.itemIcon:Show()
-                        leftPad = 32
-                    else
-                        qRow.itemIcon:Hide()
+                        qRow.itemBtn:Show()
+                        qRow.itemBtn:SetScript("OnClick", function()
+                            if q.itemLink and UseItemByName and not (InCombatLockdown and InCombatLockdown()) then
+                                pcall(UseItemByName, q.itemLink)
+                            end
+                        end)
+                        qRow.itemBtn:SetScript("OnEnter", function(self)
+                            if GameTooltip and q.itemLink and GameTooltip.SetHyperlink then
+                                GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+                                pcall(GameTooltip.SetHyperlink, GameTooltip, q.itemLink)
+                                GameTooltip:AddLine("ЛКМ: Использовать предмет задания", 0.32, 0.92, 0.56)
+                                GameTooltip:Show()
+                            end
+                        end)
+                        qRow.itemBtn:SetScript("OnLeave", function()
+                            if GameTooltip then GameTooltip:Hide() end
+                        end)
+                        leftPad = 34
+                    elseif qRow.itemBtn then
+                        qRow.itemBtn:Hide()
                     end
 
                     local rightBadgePad = (q.isComplete or q.isFailed) and 58 or 10
@@ -530,7 +650,7 @@ function MDQ.RefreshTracker()
                     qRow:SetScript("OnClick", function(self, btn)
                         local qq = self._quest
                         if not qq then return end
-                        if IsShiftKeyDown and IsShiftKeyDown() then
+                        if btn == "RightButton" or (IsShiftKeyDown and IsShiftKeyDown()) then
                             if C_QuestLog and C_QuestLog.AddQuestWatch and C_QuestLog.RemoveQuestWatch and C_QuestLog.GetQuestWatchType then
                                 local watched = C_QuestLog.GetQuestWatchType(qq.questID)
                                 if watched then C_QuestLog.RemoveQuestWatch(qq.questID) else C_QuestLog.AddQuestWatch(qq.questID) end
@@ -554,7 +674,7 @@ function MDQ.RefreshTracker()
                                 GameTooltip:AddLine("- " .. oo.text, 0.92, 0.94, 0.98)
                             end
                         end
-                        GameTooltip:AddLine("ЛКМ: Открыть в журнале | Shift+ЛКМ: Отслеживание", 0.65, 0.72, 0.82)
+                        GameTooltip:AddLine("ЛКМ: Открыть в журнале | ПКМ / Shift+ЛКМ: Отслеживание", 0.65, 0.72, 0.82)
                         GameTooltip:Show()
                     end)
                     qRow:SetScript("OnLeave", function()
