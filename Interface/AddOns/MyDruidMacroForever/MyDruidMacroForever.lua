@@ -802,10 +802,14 @@ local function GetSpellIconSafe(spellId, fallback)
     return fallback
 end
 
+-- Горячий путь: вызывается для каждой из 91 кнопки на проход кулдаунов
+-- (до 10 раз в секунду). pcall вокруг C-функции на каждый вызов — заметная
+-- цена; сами функции кулдаунов не бросают, поэтому защищённый вызов убран.
+-- «secret»-значения по-прежнему распознаются отдельно.
 local function GetSpellCooldownSafe(spellId)
     if C_Spell and C_Spell.GetSpellCooldown then
-        local ok, info = pcall(C_Spell.GetSpellCooldown, spellId)
-        if ok and type(info) == "table" then
+        local info = C_Spell.GetSpellCooldown(spellId)
+        if type(info) == "table" then
             if IsSecret(info.startTime) or IsSecret(info.duration) then
                 return info.startTime, info.duration, true
             end
@@ -813,13 +817,11 @@ local function GetSpellCooldownSafe(spellId)
         end
     end
     if GetSpellCooldown then
-        local ok, start, dur = pcall(GetSpellCooldown, spellId)
-        if ok then
-            if IsSecret(start) or IsSecret(dur) then
-                return start, dur, true
-            end
-            return SafeNum(start) or 0, SafeNum(dur) or 0, false
+        local start, dur = GetSpellCooldown(spellId)
+        if IsSecret(start) or IsSecret(dur) then
+            return start, dur, true
         end
+        return SafeNum(start) or 0, SafeNum(dur) or 0, false
     end
     return 0, 0, false
 end
