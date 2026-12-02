@@ -351,4 +351,22 @@ _G.MyBuffsForeverAPI = {
     SetExtraBarsEnabled = function(e) return MBF.ExtraBars and MBF.ExtraBars.SetEnabled and MBF.ExtraBars:SetEnabled(e) end,
     ResetExtraBarsPos   = function() return MBF.ExtraBars and MBF.ExtraBars.ResetPositions and MBF.ExtraBars:ResetPositions() end,
     GetExtraBarFrames   = function() if MBF.ExtraBars and MBF.ExtraBars.GetFrames then return MBF.ExtraBars:GetFrames() end end,
+    RefreshAll          = function() MBF:Fire("REFRESH_ALL"); return true end,
+    GetPanels           = function()
+        return {
+            playerBuffs   = MBF.PlayerBuffs,
+            playerDebuffs = MBF.PlayerDebuffs,
+            targetBuffs   = MBF.TargetBuffs,
+            targetDebuffs = MBF.TargetDebuffs,
+        }
+    end,
+    ApplyPanelPoint     = function(key)
+        local p = ({ playerBuffs = MBF.PlayerBuffs, playerDebuffs = MBF.PlayerDebuffs,
+                     targetBuffs = MBF.TargetBuffs, targetDebuffs = MBF.TargetDebuffs })[key]
+        if p and p.Refresh then
+            return p:Refresh()
+        end
+        MBF:Fire("REFRESH_ALL")
+        return true
+    end,
 }

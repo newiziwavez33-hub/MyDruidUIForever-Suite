@@ -1123,6 +1123,26 @@ local PublicAPI = {
     BoostDetectionRange = BoostDetectionRange,
 }
 
+PublicAPI.ToggleUI = function() if NS.OpenUI then return NS.OpenUI() end end
+-- историческое имя, используется центром управления MDU
+PublicAPI.ToggleMain = function(tab) if NS.OpenUI then return NS.OpenUI(tab) end end
+PublicAPI.ApplyThemePreset = function(id)
+    if NS.ApplySuiteThemeAndRefresh then return NS.ApplySuiteThemeAndRefresh(id) end
+    if NS.Theme and NS.Theme.ApplySuiteTheme then return NS.Theme.ApplySuiteTheme(id) end
+end
+PublicAPI.GetSuiteThemes = function() return NS.SuiteThemes and NS.SuiteThemes.List and NS.SuiteThemes.List() or {} end
+PublicAPI.RefreshUI = function()
+    if NS.RefreshUI then pcall(NS.RefreshUI) end
+    if NS.RefreshRadarUI then pcall(NS.RefreshRadarUI) end
+    if NS.RefreshKillersUI then pcall(NS.RefreshKillersUI) end
+end
+PublicAPI.GetMainFrame = function() return NS.mainFrame end
+PublicAPI.IsMainShown = function() return (NS.mainFrame and NS.mainFrame.IsShown and NS.mainFrame:IsShown()) and true or false end
+PublicAPI.OpenMain = function(tab) if NS.OpenUI then return NS.OpenUI(tab) end end
+PublicAPI.CloseMain = function() if NS.mainFrame and NS.mainFrame.Hide then NS.mainFrame:Hide() end end
+PublicAPI.GetRadarFrame = function() return _G.MyDeathNoteForeverRadarFrame end
+PublicAPI.GetKillersFrame = function() return NS.killersFrame end
+
 _G.MyDeathNoteForeverAPI = PublicAPI
 _G.EyeOfGodAPI = PublicAPI
 

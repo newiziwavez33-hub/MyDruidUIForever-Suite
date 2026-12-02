@@ -1,5 +1,18 @@
 local ADDON_NAME = ...
 
+-- Lua 5.1 в WoW не содержит math.atan2 (удалён) — совместимый шим
+local function __atan2(y, x)
+    if x == nil then x = 0 end
+    if x > 0 then return math.atan(y / x) end
+    if x < 0 and y >= 0 then return math.atan(y / x) + math.pi end
+    if x < 0 and y < 0 then return math.atan(y / x) - math.pi end
+    if x == 0 and y > 0 then return math.pi / 2 end
+    if x == 0 and y < 0 then return -math.pi / 2 end
+    return 0
+end
+if not math.atan2 then math.atan2 = __atan2 end
+
+
 -- ============================================================================
 -- My Druid Macro Forever - Unified Feral Druid Combat & Macro Bar
 -- ============================================================================
@@ -8059,8 +8072,8 @@ RefreshBuilderUI = function()
         if sb then
             sb._extraIdx = exIdx
             local _, _, sIcon, _, _, isEmpty = ResolveExtraSlotInfo(exIdx)
-            sb.icon:SetTexture(sIcon)
-            sb.icon:SetAlpha(isEmpty and 0.35 or 1.0)
+            if sIcon and sb.icon then sb.icon:SetTexture(sIcon) end
+            if sb.icon then sb.icon:SetAlpha(isEmpty and 0.35 or 1.0) end
             if sb.SetBackdropBorderColor then
                 if exIdx == sel then
                     sb:SetBackdropBorderColor(0.863, 0.655, 0.498, 1.0)
@@ -9037,11 +9050,17 @@ OpenBuilderFrame = function(slotExtraIdx)
                 f:ClearAllPoints()
                 f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", startLeft, startTop)
                 self._resizing = { startX = cx, startY = cy, startW = startW, startH = startH, fScale = fScale }
-                self:SetScript("OnUpdate", function(g)
+                self:SetScript("OnUpdate", function(g, elapsed)
                     if not g._resizing then return end
                     if IsMouseButtonDown and SafeBool(IsMouseButtonDown("LeftButton")) == false then
-                        g._resizing = nil; g:SetScript("OnUpdate", nil); return
+                        g._resizing = nil; g:SetScript("OnUpdate", nil)
+                        pcall(LayoutBuilderFrame, f); pcall(RefreshBuilderUI)
+                        return
                     end
+                    -- тяжёлый relayout/refresh — не чаще 20 раз в секунду и только при реальном изменении размера
+                    g._acc = (g._acc or 0) + (elapsed or 0)
+                    if g._acc < 0.05 then return end
+                    g._acc = 0
                     local curX, curY = GetCursorPosition()
                     curX, curY = SafeNum(curX), SafeNum(curY)
                     if curX and curY then
@@ -9049,11 +9068,13 @@ OpenBuilderFrame = function(slotExtraIdx)
                         local dy = (g._resizing.startY - curY) / g._resizing.fScale
                         local nw = math.max(860, math.min(1260, math.floor(g._resizing.startW + dx + 0.5)))
                         local nh = math.max(568, math.min(840, math.floor(g._resizing.startH + dy + 0.5)))
+                        if nw == g._lastNW and nh == g._lastNH then return end
+                        g._lastNW, g._lastNH = nw, nh
                         local db2 = InitDB()
                         db2.bookW, db2.bookH = nw, nh
                         f:SetSize(nw, nh)
-                        LayoutBuilderFrame(f)
-                        RefreshBuilderUI()
+                        pcall(LayoutBuilderFrame, f)
+                        pcall(RefreshBuilderUI)
                     end
                 end)
             end

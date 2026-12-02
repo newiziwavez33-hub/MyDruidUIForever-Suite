@@ -185,8 +185,11 @@ local function CreateSettingsWindow()
         MDQ.InitDB().showLevel = v
     end), 32)
 
-    Add(CreateStepper(well, "Ширина трекера (px)", 240, 480, 10, false, function() return MDQ.InitDB().width or 304 end, function(v) MDQ.InitDB().width = v end), 28)
-    Add(CreateStepper(well, "Макс. высота трекера (px)", 180, 760, 20, false, function() return MDQ.InitDB().height or 460 end, function(v) MDQ.InitDB().height = v end), 28)
+    local widthRow = CreateStepper(well, "Ширина трекера (px)", 240, 520, 10, false, function() return MDQ.InitDB().width or 316 end, function(v) MDQ.InitDB().width = v end)
+    widthRow:SetScript("OnHide", nil)
+    Add(widthRow, 28)
+    local heightRow = CreateStepper(well, "Макс. высота трекера (px)", 180, 820, 20, false, function() return MDQ.InitDB().height or 460 end, function(v) MDQ.InitDB().height = v end)
+    Add(heightRow, 28)
     Add(CreateStepper(well, "Масштаб окна", 0.70, 1.40, 0.05, true, function() return MDQ.InitDB().scale or 1.0 end, function(v) MDQ.InitDB().scale = v end), 28)
     Add(CreateStepper(well, "Непрозрачность фона", 0.30, 1.00, 0.05, true, function() return MDQ.InitDB().bgAlpha or 0.88 end, function(v) MDQ.InitDB().bgAlpha = v end), 34)
 
@@ -199,6 +202,7 @@ local function CreateSettingsWindow()
             if id == d.themePreset then nextIdx = (i % #order) + 1; break end
         end
         MDQ.ApplyThemePreset(order[nextIdx])
+        if thCycle and thCycle.RefreshValue then thCycle:RefreshValue() end
     end)
     thCycle:SetPoint("TOPLEFT", well, "TOPLEFT", 14, y)
     function thCycle:RefreshValue()

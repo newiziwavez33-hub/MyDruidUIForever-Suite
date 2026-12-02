@@ -961,5 +961,6 @@ do
         return f
     end
     NS.RefreshKillersWindow = RenderKillerRows
+    NS.RenderKillerRows = RenderKillerRows
     NS.OpenKillersUI = OpenKillersUI
 end

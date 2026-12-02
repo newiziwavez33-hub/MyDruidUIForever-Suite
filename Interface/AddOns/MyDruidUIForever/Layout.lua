@@ -65,6 +65,34 @@ local function Num(v)
     if v == nil or type(v) ~= "number" then return nil end
     return v
 end
+-- Размеры экрана в физических пикселях
+local function ScreenWH()
+    local sw = GetScreenWidth and GetScreenWidth()
+    local sh = GetScreenHeight and GetScreenHeight()
+    if not sw or not sh then
+        local ui = UIScale()
+        sw = ((UIParent and UIParent.GetWidth and UIParent:GetWidth()) or 1024) * ui
+        sh = ((UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 768) * ui
+    end
+    return sw, sh
+end
+-- Центр фрейма в физических пикселях
+local function FrameScreenCenter(f)
+    if not f or not f.GetCenter then return nil end
+    local cx, cy = f:GetCenter()
+    if not cx or not cy then return nil end
+    local ew = (f.GetEffectiveScale and f:GetEffectiveScale()) or 1
+    if ew <= 0 then ew = 1 end
+    return cx * ew, cy * ew, ew
+end
+-- Размер фрейма на экране в пикселях
+local function FrameScreenSize(f)
+    local ew = (f and f.GetEffectiveScale and f:GetEffectiveScale()) or 1
+    if ew <= 0 then ew = 1 end
+    local w = (f and f.GetWidth and f:GetWidth()) or 10
+    local h = (f and f.GetHeight and f:GetHeight()) or 10
+    return w * ew, h * ew, ew
+end
 
 local function Tip(owner, lines)
     if not GameTooltip then return end
@@ -482,6 +510,7 @@ local function RegisterMap()
         id = "mdmap:minimap", addon = "MyDruidMapForever", short = "Map",
         label = "Миникарта", kind = "minimap", frame = f,
         canScale = true, minScale = 0.8, maxScale = 1.3,
+        noCombatDrag = true,
         isLocked = function()
             local db = _G.MyDruidMapForeverDB
             return db and (db.locked == true) or false
@@ -496,6 +525,15 @@ local function RegisterMap()
         onSave = function(a)
             local db = _G.MyDruidMapForeverDB
             if db then db.point = { a.point, "UIParent", a.relativePoint, Round(a.x), Round(a.y) } end
+            -- сразу переставляем миникарту: иначе до вызова RefreshMap она остаётся на месте
+            local mm = _G.Minimap
+            if mm and mm.ClearAllPoints and mm.SetPoint and not InCombat() then
+                mm:ClearAllPoints()
+                mm:SetPoint(a.point, UIParent, a.relativePoint, Round(a.x), Round(a.y))
+            end
+            if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.RefreshMap then
+                pcall(_G.MyDruidMapForeverAPI.RefreshMap)
+            end
             return true
         end,
         onReset = function()
@@ -613,6 +651,12 @@ end
 --===========================================================================
 -- Оверлеи-рамки
 --===========================================================================
+-- Некоторые фреймы защищены (Blizzard-юниты, чат) — их нельзя трогать в бою.
+local function isProtected(e)
+    if e and e.noCombatDrag then return true end
+    return false
+end
+
 local function elVisible(e)
     local f = Layout.ResolveFrame(e)
     if not f or not f.IsShown or not f:IsShown() then return false end
@@ -631,15 +675,14 @@ local function CreateOverlay(e)
 
     ov:SetScript("OnDragStart", function(self)
         if InCombat() then return end
-        if Layout.IsLocked(e) or e.noCombatDrag then return end
+        if Layout.IsLocked(e) or isProtected(e) then return end
         local f = Layout.ResolveFrame(e)
         if not f then return end
         self._f = f
-        local ui = UIScale()
         local sx, sy = GetCursorPosition()
-        local cx, cy = f:GetCenter()
-        self._gx = (cx or 0) - (sx / ui)
-        self._gy = (cy or 0) - (sy / ui)
+        local cx, cy = FrameScreenCenter(f)
+        self._gx = (cx or sx or 0) - (sx or 0)
+        self._gy = (cy or sy or 0) - (sy or 0)
         self._drag = true
         Layout.selected = e.id
     end)
@@ -665,26 +708,24 @@ local function CreateOverlay(e)
     ov:SetScript("OnUpdate", function(self)
         if not self._drag or not self._f then return end
         local f = self._f
-        local ui = UIScale()
         local sx, sy = GetCursorPosition()
-        local cx = (sx / ui) + (self._gx or 0)
-        local cy = (sy / ui) + (self._gy or 0)
-        local ew = (f.GetEffectiveScale and f:GetEffectiveScale()) or ui
-        local rel = (ui ~= 0) and (ew / ui) or 1
-        local w = (f:GetWidth() or 10) * rel
-        local h = (f:GetHeight() or 10) * rel
-        local uiW = (UIParent.GetWidth and UIParent:GetWidth()) or 1024
-        local uiH = (UIParent.GetHeight and UIParent:GetHeight()) or 768
-        if Layout.snap then cx, cy = Round(cx / 8) * 8, Round(cy / 8) * 8 end
-        cx = Clamp(cx, math.min(w, uiW) * 0.5, math.max(uiW - w * 0.5, w * 0.5))
-        cy = Clamp(cy, math.min(h, uiH) * 0.5, math.max(uiH - h * 0.5, h * 0.5))
-        if e.kind == "minimap" and _G.Minimap then
-            pcall(f.ClearAllPoints, f)
-            pcall(f.SetPoint, f, "CENTER", UIParent, "BOTTOMLEFT", cx, cy)
-        else
-            pcall(f.ClearAllPoints, f)
-            pcall(f.SetPoint, f, "CENTER", UIParent, "BOTTOMLEFT", cx, cy)
+        if not sx or not sy then return end
+        local sw, sh = ScreenWH()
+        local w, h, ew = FrameScreenSize(f)
+        local cx = sx + (self._gx or 0)
+        local cy = sy + (self._gy or 0)
+        if Layout.snap then
+            -- шаг сетки тоже в пикселях экрана
+            cx, cy = Round(cx / 8) * 8, Round(cy / 8) * 8
         end
+        local halfW, halfH = w * 0.5, h * 0.5
+        cx = Clamp(cx, math.min(halfW, sw - halfW), math.max(sw - halfW, halfW))
+        cy = Clamp(cy, math.min(halfH, sh - halfH), math.max(sh - halfH, halfH))
+        -- смещение от центра UIParent, переведённое в локальные единицы фрейма
+        local ocx = (cx - sw * 0.5) / ew
+        local ocy = (cy - sh * 0.5) / ew
+        pcall(f.ClearAllPoints, f)
+        pcall(f.SetPoint, f, "CENTER", UIParent, "CENTER", Round(ocx), Round(ocy))
     end)
 
     -- уголок изменения размера
@@ -700,10 +741,12 @@ local function CreateOverlay(e)
         if not f or not e.canScale or InCombat() then return end
         ov._sf = f
         ov._s0 = Num(f.GetScale and f:GetScale()) or 1
-        ov._w0 = (f.GetWidth and f:GetWidth()) or 1
-        local ui = UIScale()
+        ov._w0 = (f:GetWidth() or 1) * ov._s0      -- ширина на экране до ресайза
+        -- масштаб родителя: ширину на экране = GetWidth() * scale * parentScale
+        local par = f.GetParent and f:GetParent()
+        ov._sw0 = (par and par.GetEffectiveScale and par:GetEffectiveScale()) or UIScale()
         local sx = GetCursorPosition()
-        ov._x0 = (sx or 0) / ui
+        ov._x0 = sx or 0
         ov._sizing = true
     end)
     grip:SetScript("OnMouseUp", function()
@@ -716,10 +759,15 @@ local function CreateOverlay(e)
     grip:SetScript("OnUpdate", function()
         if not ov._sizing or not ov._sf then return end
         local f = ov._sf
-        local ui = UIScale()
-        local sx = GetCursorPosition() or 0
-        local dx = (sx / ui) - (ov._x0 or 0)
-        local ns = (ov._s0 or 1) * (((ov._w0 or 1) + dx) / (ov._w0 or 1))
+        local sx = GetCursorPosition()
+        if not sx then return end
+        local dx = sx - (ov._x0 or 0)                 -- в пикселях экрана
+        local wantW = math.max(24, (ov._w0 or 24) + dx)  -- желаемая ширина на экране
+        local base = ((f.GetWidth and f:GetWidth()) or 1)
+        if base <= 0 then return end
+        local parScale = ov._sw0 or UIScale()
+        if parScale <= 0 then parScale = 1 end
+        local ns = wantW / (base * parScale)
         ns = Clamp(ns, e.minScale or 0.6, e.maxScale or 1.8)
         ov._cur = ns
         if f.SetScale then pcall(f.SetScale, f, ns) end
@@ -777,16 +825,14 @@ local function PaintOverlay(e)
     end
 
     local ui = UIScale()
-    local ew = (f.GetEffectiveScale and f:GetEffectiveScale()) or ui
-    local rel = (ui ~= 0) and (ew / ui) or 1
-    local w = (f:GetWidth() or 10) * rel
-    local h = (f:GetHeight() or 10) * rel
-    local cx, cy = f:GetCenter()
-    if not cx or not cy then ov:Hide() return end
-
+    local scx, scy, ew = FrameScreenCenter(f)
+    if not scx then ov:Hide() return end
+    local sw, sh = ScreenWH()
+    local w, h = FrameScreenSize(f)
+    -- оверлей живёт в координатах UIParent (его скейл = ui)
     ov:ClearAllPoints()
-    ov:SetSize(math.max(16, w), math.max(16, h))
-    ov:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx / ui, cy / ui)
+    ov:SetSize(math.max(16, w / ui), math.max(16, h / ui))
+    ov:SetPoint("CENTER", UIParent, "CENTER", (scx - sw * 0.5) / ui, (scy - sh * 0.5) / ui)
     ov:Show()
 
     local locked = Layout.IsLocked(e)
@@ -805,18 +851,24 @@ local function PaintOverlay(e)
         ov:SetBackdropBorderColor((locked and LKC or OKC)[1], (locked and LKC or OKC)[2], (locked and LKC or OKC)[3], a)
     end
 
-    ov._tag:SetText(e.label or e.id)
-    ov._meta:SetText(string.format("%d×%d · %d%%", Round(f:GetWidth() or 0), Round(f:GetHeight() or 0),
-        Round((Num(f.GetScale and f:GetScale()) or 1) * 100)))
-    local acc = AccentOf()
-    ov._meta:SetTextColor(acc[1], acc[2], acc[3], 0.9)
+    local wKey = Round((f.GetWidth and f:GetWidth() or 0) * 4) .. "x" .. Round((f.GetHeight and f:GetHeight() or 0) * 4)
+    local scKey = Round((Num(f.GetScale and f:GetScale()) or 1) * 100)
+    local key = wKey .. "@" .. scKey .. (locked and "L" or "F") .. (sel and "S" or "")
+    if ov._key ~= key then
+        ov._key = key
+        ov._tag:SetText(e.label or e.id)
+        ov._meta:SetText(string.format("%d×%d · %d%%", Round(f:GetWidth() or 0), Round(f:GetHeight() or 0), scKey))
+        local acc = AccentOf()
+        ov._meta:SetTextColor(acc[1], acc[2], acc[3], 0.9)
+    end
 
     if locked then
-        if ov.EnableMouse then pcall(ov.EnableMouse, ov, false) end
-        ov._grip:Hide()
+        if ov._mouseOn ~= false then ov._mouseOn = false; if ov.EnableMouse then pcall(ov.EnableMouse, ov, false) end end
+        if ov._gripShown ~= false then ov._gripShown = false; ov._grip:Hide() end
     else
-        if ov.EnableMouse then pcall(ov.EnableMouse, ov, true) end
-        if e.canScale then ov._grip:Show() else ov._grip:Hide() end
+        if ov._mouseOn ~= true then ov._mouseOn = true; if ov.EnableMouse then pcall(ov.EnableMouse, ov, true) end end
+        local wantGrip = e.canScale and true or false
+        if ov._gripShown ~= wantGrip then ov._gripShown = wantGrip; if wantGrip then ov._grip:Show() else ov._grip:Hide() end end
     end
 end
 
@@ -836,9 +888,9 @@ local function TickerOnUpdate(_, el)
             end
         end
     end
-    if self.t < 0.08 then return end
+    if self.t < 0.10 then return end
     self.t = 0
-    for _, e in ipairs(Elements) do PaintOverlay(e) end
+    for i = 1, #Elements do PaintOverlay(Elements[i]) end
     if Layout.coords then Layout.UpdateCoords() end
 end
 
@@ -1620,7 +1672,8 @@ function Layout.RefreshRow(id)
         row.selBar:Hide()
     end
     if row.SetShown then
-        row:SetShown(elVisible(e))
+        -- SetShown отсутствует в старых сборках клиента — используем Show/Hide
+        if elVisible(e) then row:Show() else row:Hide() end
     else
         if elVisible(e) then row:Show() else row:Hide() end
     end
@@ -1975,7 +2028,14 @@ end
 
 MDU.LayoutAPI = {
     Toggle      = function() return Layout.Toggle() end,
-    Show        = function() return Layout.Enter() end,
+    Show        = function()
+        if Layout.active then
+            if win and not win:IsShown() then win:Show() end
+            Layout.RefreshRows(); Layout.RefreshOverlays()
+            return true
+        end
+        return Layout.Enter()
+    end,
     Hide        = function() return Layout.Leave() end,
     ShowAll     = function() return Layout.ShowAll() end,
     LockAll     = function() return Layout.LockAll(true) end,

@@ -307,6 +307,16 @@ function Theme.ApplyPreset(presetId)
         end
     end
     app.font = MBF.MEDIA.fontBold
+    -- Важно: старые темы задавали только цвета аур; общая палитра виджетов
+    -- (окна, колодцы, кнопки) обновляется единым движком тем.
+    if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = app.themePreset end
+    if Theme.ApplySuiteTheme then
+        local ok, t = pcall(Theme.ApplySuiteTheme, preset.id or presetId)
+        if ok and t then
+            app.themePreset = t.id
+            if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = t.id end
+        end
+    end
     MBF:Fire("REFRESH_ALL")
     return true
 end
@@ -399,8 +409,11 @@ do
     ef:SetScript("OnEvent", function(self, _, name)
         if name ~= addonName then return end
         self:UnregisterEvent("ADDON_LOADED")
+        -- берём сохранённую тему из БД аддона/сборки, иначе после /reload вернётся дефолт
         if Theme.ApplySuiteTheme then
-            local id = Theme.activeThemeId or "obsidian"
+            local d = _G.MyBuffsForeverDB
+            local id = (d and d.suiteTheme) or (_G.MyDruidUIForeverDB and _G.MyDruidUIForeverDB.suiteTheme)
+                        or Theme.activeThemeId or "obsidian"
             Theme.ApplySuiteTheme(id)
         end
         if Theme.RepaintAll then pcall(Theme.RepaintAll) end

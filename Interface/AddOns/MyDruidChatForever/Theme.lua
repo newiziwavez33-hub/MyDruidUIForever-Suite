@@ -325,8 +325,11 @@ do
     ef:SetScript("OnEvent", function(self, _, name)
         if name ~= addonName then return end
         self:UnregisterEvent("ADDON_LOADED")
+        -- берём сохранённую тему из БД аддона/сборки, иначе после /reload вернётся дефолт
         if Theme.ApplySuiteTheme then
-            local id = Theme.activeThemeId or "obsidian"
+            local d = _G.MyDruidChatForeverDB
+            local id = (d and d.suiteTheme) or (_G.MyDruidUIForeverDB and _G.MyDruidUIForeverDB.suiteTheme)
+                        or Theme.activeThemeId or "obsidian"
             Theme.ApplySuiteTheme(id)
         end
         if Theme.RepaintAll then pcall(Theme.RepaintAll) end

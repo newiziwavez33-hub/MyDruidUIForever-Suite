@@ -1,4 +1,16 @@
 local ADDON_NAME, NS = ...
+
+-- Lua 5.1 в WoW не содержит math.atan2 (удалён) — совместимый шим
+local function __atan2(y, x)
+    if x == nil then x = 0 end
+    if x > 0 then return math.atan(y / x) end
+    if x < 0 and y >= 0 then return math.atan(y / x) + math.pi end
+    if x < 0 and y < 0 then return math.atan(y / x) - math.pi end
+    if x == 0 and y > 0 then return math.pi / 2 end
+    if x == 0 and y < 0 then return -math.pi / 2 end
+    return 0
+end
+if not math.atan2 then math.atan2 = __atan2 end
 if type(NS) ~= "table" then NS = {} end
 
 -- ============================================================================
@@ -94,6 +106,7 @@ NS.BACKDROP_TEMPLATE = BackdropTemplateMixin and "BackdropTemplate" or nil
 NS.DEFAULT_SETTINGS = {
     enabled                = true,
     language               = "auto", -- "auto" | "ru" | "en"
+    themePreset            = "obsidian", -- общая тема сборки (SuiteThemes)
     autoAddKillers         = true,
     autoWho                = true,
     autoInspect            = true,
@@ -469,6 +482,158 @@ local Theme = {
     },
 }
 NS.Theme = Theme
+
+--===========================================================================
+-- Единый движок тем MY Forever (SuiteThemes.lua): 9 общих тем сборки
+--===========================================================================
+do
+    local ST = NS.SuiteThemes
+    if ST then
+        local ORDER, PRESETS = {}, {}
+        for _, tid in ipairs(ST.ORDER) do
+            local th = ST.THEMES[tid]
+            if th then
+                ORDER[#ORDER + 1] = tid
+                PRESETS[tid] = {
+                    id = th.id, label = th.name, name = th.name, desc = th.desc,
+                    bg = th.bg, edge = th.edge, accent = th.accent,
+                    wall = th.wall, deep = th.deep, well = th.well, tile = th.tile,
+                    border = th.border, text = th.text, textDim = th.textDim,
+                    glow = th.glow, artTint = th.artTint,
+                }
+            end
+        end
+        Theme.SUITE_ORDER = ORDER
+        Theme.SUITE_THEMES = PRESETS
+        Theme.PRESET_ORDER = ORDER
+        Theme.PRESETS = PRESETS
+
+        local function lerp(a, b, k) return a + (b - a) * k end
+        local function lighten(c, k)
+            return { lerp(c[1], 1, k), lerp(c[2], 1, k), lerp(c[3], 1, k), c[4] or 1 }
+        end
+
+        function Theme.ApplySuiteTheme(themeId)
+            local t = ST.Get(themeId or "obsidian")
+            if not t then return nil end
+            local p = Theme.PALETTE
+            p.bgWindow    = { t.wall[1], t.wall[2], t.wall[3], 0.97 }
+            p.bgWindowBot = { t.deep[1], t.deep[2], t.deep[3], 0.98 }
+            p.bgHeader    = { t.deep[1], t.deep[2], t.deep[3], 0.99 }
+            p.bgWell      = { t.well[1], t.well[2], t.well[3], 0.98 }
+            p.border      = { t.border[1], t.border[2], t.border[3], 0.15 }
+            p.borderLight = { t.edge[1], t.edge[2], t.edge[3], 0.48 }
+            p.amberAccent = { t.edge[1], t.edge[2], t.edge[3], 1.00 }
+            p.textPrimary = { t.text[1], t.text[2], t.text[3], 0.96 }
+            p.textMuted   = { t.textDim[1], t.textDim[2], t.textDim[3], 0.58 }
+            p.divider     = { t.border[1], t.border[2], t.border[3], 0.12 }
+            p.bgRowSel    = { t.edge[1], t.edge[2], t.edge[3], 0.16 }
+            p.blueCheckbox= { t.accent[1], t.accent[2], t.accent[3], 1.00 }
+            p.tealSpark   = { t.glow[1], t.glow[2], t.glow[3], 0.85 }
+
+            local v = Theme.VARIANTS
+            if v.slate then
+                v.slate.top  = { t.tile[1], t.tile[2], t.tile[3], 0.94 }
+                v.slate.bot  = { t.well[1], t.well[2], t.well[3], 0.94 }
+                v.slate.bdr  = { t.border[1], t.border[2], t.border[3], 0.26 }
+                local hot = lighten(t.tile, 0.10)
+                v.slate.hTop = { hot[1], hot[2], hot[3], 0.98 }
+                v.slate.hBot = { hot[1] * 0.88, hot[2] * 0.88, hot[3] * 0.88, 0.98 }
+                v.slate.hBdr = { t.edge[1], t.edge[2], t.edge[3], 0.42 }
+                v.slate.txt  = { t.text[1], t.text[2], t.text[3], 0.95 }
+            end
+            if v.amber then
+                local h = lighten(t.edge, 0.22)
+                v.amber.top  = { t.edge[1], t.edge[2], t.edge[3], 1 }
+                v.amber.bot  = { t.edge[1] * 0.86, t.edge[2] * 0.86, t.edge[3] * 0.86, 1 }
+                v.amber.bdr  = { h[1], h[2], h[3], 1 }
+                v.amber.hTop = { h[1], h[2], h[3], 1 }
+                v.amber.hBot = { h[1] * 0.94, h[2] * 0.94, h[3] * 0.94, 1 }
+                v.amber.txt  = { 0.05, 0.045, 0.04, 1 }
+            end
+            -- дополнительные акцентные варианты кнопок (эмеральд/индиго/синий/фиолетовый/багровый)
+            local function paintVariant(name, base, bdrCol)
+                local vv = v[name]
+                if not vv then return end
+                vv.top  = { base[1], base[2], base[3], 0.94 }
+                vv.bot  = { base[1] * 0.78, base[2] * 0.78, base[3] * 0.78, 0.94 }
+                vv.bdr  = { bdrCol[1], bdrCol[2], bdrCol[3], 0.62 }
+                vv.hi   = { 1, 1, 1, 0.10 }
+                vv.hTop = { lighten(base, 0.18)[1], lighten(base, 0.18)[2], lighten(base, 0.18)[3], 0.98 }
+                vv.hBot = { lighten(base, 0.10)[1], lighten(base, 0.10)[2], lighten(base, 0.10)[3], 0.98 }
+                vv.hBdr = { lighten(bdrCol, 0.20)[1], lighten(bdrCol, 0.20)[2], lighten(bdrCol, 0.20)[3], 0.90 }
+                vv.txt  = { 0.96, 0.97, 0.99, 0.95 }
+            end
+            paintVariant("emerald", t.accent, t.glow)
+            paintVariant("indigo",  t.tile,   t.border)
+            paintVariant("blue",    t.well,   t.edge)
+            paintVariant("violet",  t.deep,   t.glow)
+            paintVariant("crimson", { t.edge[1] * 0.85, t.edge[2] * 0.30, t.edge[3] * 0.32 }, t.edge)
+
+            if v.bronze then
+                v.bronze.top  = { t.wall[1] * 0.82, t.wall[2] * 0.82, t.wall[3] * 0.82, 0.96 }
+                v.bronze.bot  = { t.wall[1], t.wall[2], t.wall[3], 0.96 }
+                v.bronze.bdr  = { t.edge[1], t.edge[2], t.edge[3], 0.60 }
+                v.bronze.hBdr = { lighten(t.edge, 0.22)[1], lighten(t.edge, 0.22)[2], lighten(t.edge, 0.22)[3], 0.90 }
+                v.bronze.txt  = { t.text[1], t.text[2], t.text[3], 1 }
+            end
+            Theme.activeTheme = t
+            Theme.activeThemeId = t.id
+            return t
+        end
+        Theme.ApplySuiteTheme("obsidian")
+    end
+
+    function NS.GetSuiteTheme()
+        local id = _G.MyDruidUIForeverDB and _G.MyDruidUIForeverDB.suiteTheme
+        if not id and _G.MyDeathNoteForeverDB then
+            local d = _G.MyDeathNoteForeverDB
+            id = (d.settings and d.settings.themePreset) or d.suiteTheme
+        end
+        if NS.SuiteThemes then return NS.SuiteThemes.Get(id or "obsidian") end
+        return Theme.activeTheme
+    end
+
+    -- Автоприменение сохранённой темы после загрузки аддона (Theme.lua грузится первым)
+    do
+        local ef = CreateFrame("Frame")
+        ef:RegisterEvent("ADDON_LOADED")
+        ef:SetScript("OnEvent", function(self, _, name)
+            if name ~= ADDON_NAME then return end
+            self:UnregisterEvent("ADDON_LOADED")
+            local d = _G.MyDeathNoteForeverDB
+            local id = d and ((d.settings and d.settings.themePreset) or d.suiteTheme)
+            if type(id) == "string" and Theme.ApplySuiteTheme then
+                pcall(Theme.ApplySuiteTheme, id)
+            end
+        end)
+    end
+
+    -- Публичная смена темы: перекрашивает окна и обновляет списки без перезагрузки
+    function NS.ApplySuiteThemeAndRefresh(themeId)
+        local t = Theme.ApplySuiteTheme and Theme.ApplySuiteTheme(themeId)
+        if t then
+            if _G.MyDeathNoteForeverDB then
+                _G.MyDeathNoteForeverDB.suiteTheme = t.id
+                if _G.MyDeathNoteForeverDB.settings then _G.MyDeathNoteForeverDB.settings.themePreset = t.id end
+            end
+            if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = t.id end
+        end
+        if NS.RefreshUI then pcall(NS.RefreshUI) end
+        if NS.RefreshRadarUI then pcall(NS.RefreshRadarUI) end
+        if NS.RefreshKillersUI then pcall(NS.RefreshKillersUI) end
+        if NS.mainFrame and t then
+            local p = Theme.PALETTE
+            if NS.mainFrame.SetBackdropColor then
+                pcall(NS.mainFrame.SetBackdropColor, NS.mainFrame, p.bgWindow[1], p.bgWindow[2], p.bgWindow[3], 0.97)
+            end
+            if NS.mainFrame.SetBackdropBorderColor then
+                pcall(NS.mainFrame.SetBackdropBorderColor, NS.mainFrame, p.borderLight[1], p.borderLight[2], p.borderLight[3], 0.48)
+            end
+        end
+        return t
+    end
+end
 
 function Theme.ApplyFont(obj, weight, size, flags)
     if not obj then return end

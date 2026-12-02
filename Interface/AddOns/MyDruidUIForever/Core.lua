@@ -80,6 +80,9 @@ MDU.MANAGED_ADDONS = {
             if _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ToggleMain then
                 _G.MyDeathNoteForeverAPI.ToggleMain()
                 return true
+            elseif _G.MyDeathNoteForeverAPI and _G.MyDeathNoteForeverAPI.ToggleUI then
+                _G.MyDeathNoteForeverAPI.ToggleUI()
+                return true
             elseif _G.SlashCmdList and _G.SlashCmdList["MYDEATHNOTEFOREVER"] then
                 _G.SlashCmdList["MYDEATHNOTEFOREVER"]("")
                 return true
@@ -365,7 +368,15 @@ end
 
 function MDU.ApplySuiteTheme(themeId)
     local db = MDU.InitDB()
-    db.suiteTheme = themeId or "feral_cat"
+    themeId = themeId or db.suiteTheme or "feral_cat"
+    db.suiteTheme = themeId
+    -- запоминаем выбор в БД каждого аддона (иначе /reload вернёт старую тему)
+    for _, g in ipairs({ "_G.MyBuffsForeverDB", "_G.MyDruidQuestForeverDB", "_G.MyDruidBattleTextForeverDB",
+                         "_G.MyDruidMapForeverDB", "_G.MyDruidChatForeverDB" }) do
+        local d = _G[g]
+        if type(d) == "table" then d.suiteTheme = themeId end
+    end
+    if _G.MyDeathNoteForeverDB then _G.MyDeathNoteForeverDB.suiteTheme = themeId end
     if _G.MyDruidMacroForeverAPI and _G.MyDruidMacroForeverAPI.SetPanelSkin then
         pcall(_G.MyDruidMacroForeverAPI.SetPanelSkin, themeId)
     end
@@ -394,6 +405,18 @@ function MDU.ApplySuiteTheme(themeId)
         pcall(MDU.Layout.Relayout)
     end
     if MDU.RefreshUI then MDU.RefreshUI() end
+    if MDU.SyncThemeFromDB then MDU.SyncThemeFromDB() end
+end
+
+-- Подтягивает тему из БД (когда её сменили в настройках другого аддона)
+function MDU.SyncThemeFromDB()
+    local db = MDU.InitDB()
+    local id = db.suiteTheme
+    if not id then return end
+    if MDU.Theme and MDU.Theme.ApplySuiteTheme and MDU.Theme.activeThemeId ~= id then
+        pcall(MDU.Theme.ApplySuiteTheme, id)
+        if MDU.Theme.RepaintAll then pcall(MDU.Theme.RepaintAll) end
+    end
 end
 
 function MDU.SetAllUnlocked(unlocked)
@@ -562,6 +585,38 @@ SlashCmdList["MYDRUIDUIFOREVER"] = function(msg)
         if MDU.LayoutAPI then MDU.LayoutAPI.LockAll() end
     elseif cmd == "unlock" then
         if MDU.LayoutAPI then MDU.LayoutAPI.UnlockAll() end
+    elseif cmd == "theme" or cmd == "тема" then
+        -- /mdu theme [id|next]: список тем или переключение по кругу
+        local db = MDU.InitDB()
+        local arg = (msg or ""):match("^%s*%S+%s+(%S+)")
+        if arg and arg ~= "" then
+            arg = string.lower(arg)
+            if arg == "next" or arg == "след" or arg == "далее" then
+                local order = (MDU.SuiteThemes and MDU.SuiteThemes.ORDER) or {}
+                if #order > 0 then
+                    local nid = order[1]
+                    for i, tid in ipairs(order) do
+                        if tid == db.suiteTheme then nid = order[(i % #order) + 1]; break end
+                    end
+                    MDU.ApplySuiteTheme(nid)
+                end
+            else
+                MDU.ApplySuiteTheme(arg)
+            end
+        else
+            local list = {}
+            for _, th in ipairs(MDU.SuiteThemes and MDU.SuiteThemes.List() or {}) do
+                list[#list + 1] = string.format("%s%s", (db.suiteTheme == th.id) and "*" or "", th.id)
+            end
+            MDU.PrintMsg("Темы: " .. table.concat(list, ", "))
+            MDU.PrintMsg("Сменить: /mdu theme <id>  |  следующая: /mdu theme next")
+        end
+    elseif cmd == "panel" or cmd == "панель" then
+        -- быстрый доступ к режиму раскладки с фильтром закреплённых
+        if MDU.LayoutAPI then
+            MDU.LayoutAPI.Show()
+            if MDU.Layout then MDU.Layout.filter = "locked"; MDU.Layout.RefreshRows() end
+        end
     else
         if MDU.ToggleUI then MDU.ToggleUI() end
     end

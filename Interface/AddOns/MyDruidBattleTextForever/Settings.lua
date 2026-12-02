@@ -77,6 +77,7 @@ end
 
 function MDBT.RefreshSettings()
     for _, fn in ipairs(refreshCallbacks) do fn() end
+    if MDBT._themeBtn and MDBT._themeBtn.RefreshValue then MDBT._themeBtn:RefreshValue() end
 end
 
 local function BuildSettingsFrame()
@@ -170,6 +171,18 @@ local function BuildSettingsFrame()
     AddRight(CreateStepper(well, "Прозрачность", 0.3, 1.0, 0.05, "%.2f", function() return MDBT.InitDB().alpha or 0.96 end, function(v)
         MDBT.InitDB().alpha = v
     end))
+
+    local themeBtn = Theme.CreatePillBtn(well, { width = 220, height = 24, text = "Тема", variant = "bronze", fontSize = 10.5 }, function(self)
+        if MDBT.CycleTheme then MDBT.CycleTheme() end
+    end)
+    themeBtn:SetPoint("TOPLEFT", well, "TOPLEFT", 280, yRight)
+    yRight = yRight - 30
+    function themeBtn:RefreshValue()
+        local p = (Theme.PRESETS and Theme.PRESETS[MDBT.InitDB().themePreset or "feral_cat"]) or Theme.PRESETS.feral_cat
+        if p then self:SetPillText("Тема: " .. p.name) end
+    end
+    themeBtn:RefreshValue()
+    MDBT._themeBtn = themeBtn
 
     local testBtn = Theme.CreatePillBtn(f, { width = 128, height = 28, text = "Тест боя", variant = "emerald", fontSize = 11 }, function()
         if MDBT.RunTest then MDBT.RunTest() end

@@ -75,10 +75,44 @@ function MDBT.SuppressBlizzardFCT()
     end
 end
 
+
+-- Циклическое переключение 9 тем сборки из панели настроек аддона
+function MDBT.CycleTheme()
+    local T = MDBT.Theme
+    local order = (T and T.PRESET_ORDER) or {}
+    if #order == 0 then return end
+    local db = MDBT.InitDB()
+    local cur = db.themePreset
+    local nextIdx = 1
+    for i, tid in ipairs(order) do
+        if tid == cur then nextIdx = (i % #order) + 1; break end
+    end
+    local nid = order[nextIdx]
+    if MDBT.ApplyThemePreset then MDBT.ApplyThemePreset(nid) end
+    if MDBT.RefreshSettings then MDBT.RefreshSettings() end
+    if MDBT._themeBtn and MDBT._themeBtn.RefreshValue then MDBT._themeBtn:RefreshValue() end
+    if MDBT.PrintMsg then MDBT.PrintMsg("Тема: " .. tostring(nid)) end
+end
+
 function MDBT.ApplyThemePreset(presetId)
     local db = MDBT.InitDB()
-    if MDBT.Theme and MDBT.Theme.PRESETS and MDBT.Theme.PRESETS[presetId] then
+    local T = MDBT.Theme
+    if T and T.PRESETS and T.PRESETS[presetId] then
         db.themePreset = presetId
+    end
+    -- перекрашиваем палитру/варианты виджетов, иначе меняется только фон окна
+    -- общая тема сборки: меняя тему здесь, обновляем и центр управления
+    db.suiteTheme = db.themePreset or db.suiteTheme
+    if _G.MyDruidUIForeverDB and type(db.suiteTheme) == "string" then
+        _G.MyDruidUIForeverDB.suiteTheme = db.suiteTheme
+    end
+    if T and T.ApplySuiteTheme then
+        local ok, t = pcall(T.ApplySuiteTheme, db.themePreset or "obsidian")
+        if ok and t then
+            db.themePreset = t.id
+            db.suiteTheme = t.id
+            if _G.MyDruidUIForeverDB then _G.MyDruidUIForeverDB.suiteTheme = t.id end
+        end
     end
     if MDBT.RefreshLanes then MDBT.RefreshLanes() end
     if MDBT.RefreshSettings then MDBT.RefreshSettings() end
@@ -159,4 +193,6 @@ _G.MyDruidBattleTextForeverAPI = {
     SetLocked        = function(l) return MDBT.SetLocked(l) end,
     ResetPositions   = function() return MDBT.ResetPositions() end,
     ApplyThemePreset = function(id) return MDBT.ApplyThemePreset(id) end,
+    RefreshLanes     = function() return MDBT.RefreshLanes and MDBT.RefreshLanes() end,
+    GetLanes         = function() return MDBT.inLane, MDBT.outLane end,
 }

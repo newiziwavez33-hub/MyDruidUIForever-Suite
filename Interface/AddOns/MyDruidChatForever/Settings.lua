@@ -80,6 +80,7 @@ end
 
 function MDC.RefreshSettings()
     for _, fn in ipairs(refreshCallbacks) do fn() end
+    if MDC._themeBtn and MDC._themeBtn.RefreshValue then MDC._themeBtn:RefreshValue() end
 end
 
 local function BuildSettingsFrame()
@@ -164,6 +165,18 @@ local function BuildSettingsFrame()
     AddRight(CreateStepper(well, "Прозрачность фона", 0.2, 1.0, 0.05, "%.2f", function() return MDC.InitDB().bgAlpha or 0.76 end, function(v)
         MDC.InitDB().bgAlpha = v
     end))
+
+    local themeBtn = Theme.CreatePillBtn(well, { width = 220, height = 24, text = "Тема", variant = "bronze", fontSize = 10.5 }, function(self)
+        if MDC.CycleTheme then MDC.CycleTheme() end
+    end)
+    themeBtn:SetPoint("TOPLEFT", well, "TOPLEFT", 254, yRight)
+    yRight = yRight - 30
+    function themeBtn:RefreshValue()
+        local p = (Theme.PRESETS and Theme.PRESETS[MDC.InitDB().themePreset or "obsidian"]) or Theme.PRESETS.obsidian
+        if p then self:SetPillText("Тема: " .. p.name) end
+    end
+    themeBtn:RefreshValue()
+    MDC._themeBtn = themeBtn
 
     local copyBtn = Theme.CreatePillBtn(f, { width = 160, height = 28, text = "Копировать чат", variant = "bronze", fontSize = 11 }, function()
         if MDC.OpenCopyWindow then MDC.OpenCopyWindow() end

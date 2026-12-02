@@ -80,6 +80,7 @@ end
 
 function MDMAP.RefreshSettings()
     for _, fn in ipairs(refreshCallbacks) do fn() end
+    if MDMAP._themeBtn and MDMAP._themeBtn.RefreshValue then MDMAP._themeBtn:RefreshValue() end
 end
 
 local function BuildSettingsFrame()
@@ -158,6 +159,18 @@ local function BuildSettingsFrame()
     AddRight(CreateStepper(well, "Масштаб", 0.7, 1.5, 0.05, "%.2f", function() return MDMAP.InitDB().scale or 1.0 end, function(v)
         MDMAP.InitDB().scale = v
     end))
+
+    local themeBtn = Theme.CreatePillBtn(well, { width = 220, height = 24, text = "Тема", variant = "bronze", fontSize = 10.5 }, function(self)
+        if MDMAP.CycleTheme then MDMAP.CycleTheme() end
+    end)
+    themeBtn:SetPoint("TOPLEFT", well, "TOPLEFT", 254, yRight)
+    yRight = yRight - 30
+    function themeBtn:RefreshValue()
+        local p = (Theme.PRESETS and Theme.PRESETS[MDMAP.InitDB().themePreset or "feral_cat"]) or Theme.PRESETS.feral_cat
+        if p then self:SetPillText("Тема: " .. p.name) end
+    end
+    themeBtn:RefreshValue()
+    MDMAP._themeBtn = themeBtn
 
     local resetBtn = Theme.CreatePillBtn(f, { width = 150, height = 28, text = "Сбросить позицию", variant = "crimson", fontSize = 11 }, function()
         MDMAP.ResetPosition()
