@@ -4442,7 +4442,16 @@ do
         return false
     end
 
-    function MDM.UpdateManaVisuals()
+    function MDM.UpdateManaVisuals(force)
+        -- Перебор всех 91 кнопки с IsSpellOutOfMana на каждой. Вызывается из
+        -- UpdateCooldownVisuals (тот троттлится ПОСЛЕ этого вызова), а также
+        -- из UNIT_POWER_UPDATE — то есть в бою очень часто. Ограничиваем
+        -- 10 Гц: подсветка «нет маны» не требует большей частоты.
+        local now = GetTime and SafeNum(GetTime()) or 0
+        if not force and now > 0 and (now - (MDM._lastManaAt or 0)) < 0.10 then
+            return
+        end
+        MDM._lastManaAt = now
         for i = 1, #buttons do
             local b = buttons[i]
             if b then
@@ -4469,11 +4478,13 @@ do
 end
 
 UpdateCooldownVisuals = function(force)
-    if MDM.UpdateManaVisuals then MDM.UpdateManaVisuals() end
+    -- Гейт троттлинга стоял ПОСЛЕ обновления маны, поэтому «тяжёлый» перебор
+    -- кнопок выполнялся даже когда сам кулдаун-проход отбрасывался.
     local now = GetTime and SafeNum(GetTime()) or 0
     if not force and now > 0 and (now - lastCooldownRefreshAt) < 0.08 then
         return
     end
+    if MDM.UpdateManaVisuals then MDM.UpdateManaVisuals(force) end
     lastCooldownRefreshAt = now
     for i = 1, #buttons do
         local b = buttons[i]
