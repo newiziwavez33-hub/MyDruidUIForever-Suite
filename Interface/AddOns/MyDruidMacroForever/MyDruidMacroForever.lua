@@ -1531,19 +1531,31 @@ local function UpdatePowerBar(forceTracker)
     local trackerFrame = bar.trackerFrame
     if not cpFrame or not powerBar then return end
 
-    if db.showPowerBar == false then
-        if cpFrame.IsShown and cpFrame:IsShown() then cpFrame:Hide() end
-        if powerBar.IsShown and powerBar:IsShown() then powerBar:Hide() end
-        if trackerFrame and trackerFrame.IsShown and trackerFrame:IsShown() then trackerFrame:Hide() end
-        return
-    end
-    if cpFrame.IsShown and not cpFrame:IsShown() then cpFrame:Show() end
-    if powerBar.IsShown and not powerBar:IsShown() then powerBar:Show() end
-
     local now = (GetTime and SafeNum(GetTime())) or 0
-    if not forceTracker and PowerHUD._lastBarPulseAt and (now - PowerHUD._lastBarPulseAt) < 0.033 then
+
+    -- Вызывается из OnUpdate каждый кадр: сначала самый дешёвый гейт, потом
+    -- работа. 0.05 c = 20 обновлений в секунду вместо 30 — визуально
+    -- неотличимо, но треть тяжёлых UpdatePowerBar уходит.
+    if not forceTracker and PowerHUD._lastBarPulseAt and (now - PowerHUD._lastBarPulseAt) < 0.05 then
         return
     end
+
+    if db.showPowerBar == false then
+        if PowerHUD._barVisible ~= false then
+            PowerHUD._barVisible = false
+            if cpFrame.IsShown and cpFrame:IsShown() then cpFrame:Hide() end
+            if powerBar.IsShown and powerBar:IsShown() then powerBar:Hide() end
+            if trackerFrame and trackerFrame.IsShown and trackerFrame:IsShown() then trackerFrame:Hide() end
+        end
+        return
+    end
+    -- Show() зовём только при смене состояния: каждый кадр он не нужен.
+    if PowerHUD._barVisible ~= true then
+        PowerHUD._barVisible = true
+        if cpFrame.IsShown and not cpFrame:IsShown() then cpFrame:Show() end
+        if powerBar.IsShown and not powerBar:IsShown() then powerBar:Show() end
+    end
+
     PowerHUD._lastBarPulseAt = now
 
     local powerToken = nil
@@ -1563,7 +1575,13 @@ local function UpdatePowerBar(forceTracker)
             if PowerHUD._lastTok ~= powerToken and powerBar.SetStatusBarColor then
                 powerBar:SetStatusBarColor(0.95, 0.78, 0.20, 0.95)
             end
-            powerText:SetText(string.format("%d / %d", cur, mx))
+            -- В SetText уходит одинаковый текст на каждом тике энергии:
+            -- пишем только при реальном изменении строки.
+            local label = string.format("%d / %d", cur, mx)
+            if PowerHUD._label ~= label then
+                PowerHUD._label = label
+                powerText:SetText(label)
+            end
         end
         if db.showTick ~= false then
             local dt = (now - PowerHUD.lastTick) % PowerHUD.tickLen
@@ -1584,7 +1602,11 @@ local function UpdatePowerBar(forceTracker)
             if PowerHUD._lastTok ~= powerToken and powerBar.SetStatusBarColor then
                 powerBar:SetStatusBarColor(0.788, 0.240, 0.280, 0.95)
             end
-            powerText:SetText(string.format("%d / %d", cur, mx))
+            local label = string.format("%d / %d", cur, mx)
+            if PowerHUD._label ~= label then
+                PowerHUD._label = label
+                powerText:SetText(label)
+            end
         end
         if tickSpark:IsShown() then tickSpark:Hide() end
     else
@@ -1597,7 +1619,11 @@ local function UpdatePowerBar(forceTracker)
             if PowerHUD._lastTok ~= powerToken and powerBar.SetStatusBarColor then
                 powerBar:SetStatusBarColor(0.22, 0.56, 0.94, 0.95)
             end
-            powerText:SetText(string.format("%d%%", math.floor((cur / mx) * 100 + 0.5)))
+            local label = string.format("%d%%", math.floor((cur / mx) * 100 + 0.5))
+            if PowerHUD._label ~= label then
+                PowerHUD._label = label
+                powerText:SetText(label)
+            end
         end
         if tickSpark:IsShown() then tickSpark:Hide() end
     end
@@ -5005,7 +5031,11 @@ do
             return
         end
         Advisor._hintHiddenAll = false
-        if force or Advisor.lastEvalAt < 0 or (now - Advisor.lastEvalAt) >= 0.10 then
+        -- 0.25 c вместо 0.10: PickRecommendedSlot перебирает всю ротацию
+        -- (UnitAura по баффам, IsSpellReadyNow, CheckSpellInRange). Все
+        -- значимые события (каст, смена цели, аура, энергия, CP) и так
+        -- вызывают UpdateHintGlow(true) — им пересчёт не нужен.
+        if force or Advisor.lastEvalAt < 0 or (now - Advisor.lastEvalAt) >= 0.25 then
             Advisor.lastEvalAt = now
             local slotId, reason, col, isInt = Advisor.PickRecommendedSlot()
             Advisor.activeSlot = slotId
@@ -5098,6 +5128,13 @@ do
 end
 
 bar:SetScript("OnUpdate", function()
+    -- Раньше здесь каждый кадр вызывались обе функции, и таймеры внутри них
+    -- всё равно отбрасывали работу. Дешевле не заходить вовсе: 30 обращений
+    -- в секунду вместо 60 убирают заметную часть покадровой нагрузки в
+    -- рейде, где и без того много событий.
+    local now = (GetTime and SafeNum(GetTime())) or 0
+    if now - (bar._hbAt or 0) < 0.03 then return end
+    bar._hbAt = now
     Advisor.UpdateHintGlow(false)
     UpdatePowerBar()
 end)
