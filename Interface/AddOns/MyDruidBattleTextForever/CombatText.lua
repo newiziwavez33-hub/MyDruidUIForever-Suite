@@ -242,10 +242,14 @@ function MDBT.RefreshLanes()
     local preset = (Theme.PRESETS and Theme.PRESETS[db.themePreset or "feral_cat"]) or Theme.PRESETS.feral_cat
     local edge = preset.edge
 
+    -- Фолбэк-таблицы: если в БД лежит битая точка якоря (nil/не таблица),
+    -- SetPoint упадёт на nil и полосы боевого текста исчезнут совсем.
+    local inP = (type(db.inPoint) == "table" and type(db.inPoint[1]) == "string") and db.inPoint or MDBT.DEFAULTS.inPoint
+    local outP = (type(db.outPoint) == "table" and type(db.outPoint[1]) == "string") and db.outPoint or MDBT.DEFAULTS.outPoint
     inLane:ClearAllPoints()
-    inLane:SetPoint(db.inPoint[1], _G[db.inPoint[2]] or UIParent, db.inPoint[3], db.inPoint[4] or 0, db.inPoint[5] or 0)
+    inLane:SetPoint(inP[1], _G[inP[2]] or UIParent, inP[3] or inP[1], inP[4] or 0, inP[5] or 0)
     outLane:ClearAllPoints()
-    outLane:SetPoint(db.outPoint[1], _G[db.outPoint[2]] or UIParent, db.outPoint[3], db.outPoint[4] or 0, db.outPoint[5] or 0)
+    outLane:SetPoint(outP[1], _G[outP[2]] or UIParent, outP[3] or outP[1], outP[4] or 0, outP[5] or 0)
 
     for _, lane in ipairs({ inLane, outLane }) do
         if db.locked then
