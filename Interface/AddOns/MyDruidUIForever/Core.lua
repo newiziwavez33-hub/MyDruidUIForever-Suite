@@ -367,6 +367,16 @@ function MDU.SafeReloadUI()
 end
 
 function MDU.ApplySuiteTheme(themeId)
+    -- Эта функция — диспетчер: она сама зовёт SetPanelSkin/ApplyThemePreset
+    -- других аддонов, а те могут вернуться сюда же (MDM.SetPanelSkin ->
+    -- MDU.ApplyTheme). Флаг обрывает повторный вход и двойную перерисовку.
+    if MDU._dispatchingTheme then return end
+    MDU._dispatchingTheme = true
+    -- Страховка: если внутри диспетчера что-то бросит ошибку, флаг не должен
+    -- залипнуть навсегда и заблокировать смену темы до /reload.
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function() MDU._dispatchingTheme = nil end)
+    end
     local db = MDU.InitDB()
     themeId = themeId or db.suiteTheme or "feral_cat"
     db.suiteTheme = themeId
@@ -406,6 +416,7 @@ function MDU.ApplySuiteTheme(themeId)
     end
     if MDU.RefreshUI then MDU.RefreshUI() end
     if MDU.SyncThemeFromDB then MDU.SyncThemeFromDB() end
+    MDU._dispatchingTheme = nil
 end
 
 -- Подтягивает тему из БД (когда её сменили в настройках другого аддона)

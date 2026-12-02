@@ -5852,8 +5852,19 @@ local function SetPanelSkin(skinId)
     if MDM.ApplyUnitFrameSkin then
         MDM.ApplyUnitFrameSkin()
     end
-    if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
-        pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, skinId)
+    -- Тема — общая для сборки: сообщаем движку MyDruidUIForever, чтобы он
+    -- перекрасил окна/колодцы/кнопки и разослал тему остальным аддонам.
+    -- Без этого смена темы в MDM красила только панель макросов и баффы.
+    -- Guard: MDU.ApplySuiteTheme сам вызывает SetPanelSkin — без флага
+    -- получился бы бесконечный цикл MDU -> MDM -> MDU.
+    if not MDM._applyingTheme then
+        if _G.MyDruidUIForeverAPI and _G.MyDruidUIForeverAPI.ApplyTheme then
+            MDM._applyingTheme = true
+            pcall(_G.MyDruidUIForeverAPI.ApplyTheme, skinId)
+            MDM._applyingTheme = nil
+        elseif _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
+            pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, skinId)
+        end
     end
     if RefreshSettingsUI then RefreshSettingsUI() end
     PrintMsg("Выбран скин панели: |cffdca77f" .. PANEL_SKINS[skinId].name .. "|r")
