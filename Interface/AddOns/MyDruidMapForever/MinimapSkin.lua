@@ -16,7 +16,6 @@ local STOCK_HIDE = {
     "MiniMapWorldMapButton",
     "TimeManagerClockButton",
     "MinimapZoneTextButton",
-    "GameTimeFrame",
     "EUIMinimapBorder",
     "EllesmereMinimapBorder",
 }
@@ -288,6 +287,31 @@ local function PositionMailAndIndicators()
         mail:ClearAllPoints()
         mail:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -24)
         mail._mdmapSettingPt = nil
+    end
+
+    local sun = _G.GameTimeFrame
+    if sun and sun.ClearAllPoints and sun.SetPoint and not (InCombatLockdown and InCombatLockdown()) then
+        local function PlaceSun(self)
+            if self._mdmapSettingPt or (InCombatLockdown and InCombatLockdown()) then return end
+            if MDMAP.InitDB().enabled ~= false then
+                self._mdmapSettingPt = true
+                self:ClearAllPoints()
+                if _G.MyDruidUIForeverMinimapBtn then
+                    self:SetPoint("BOTTOM", _G.MyDruidUIForeverMinimapBtn, "TOP", 0, 6)
+                elseif Minimap then
+                    self:SetPoint("TOPRIGHT", Minimap, "TOPRIGHT", -4, -24)
+                end
+                if self.SetSize then pcall(self.SetSize, self, 26, 26) end
+                if self.SetAlpha then pcall(self.SetAlpha, self, 1) end
+                if self.Show then pcall(self.Show, self) end
+                self._mdmapSettingPt = nil
+            end
+        end
+        if not sun._mdmapPtHooked and hooksecurefunc then
+            sun._mdmapPtHooked = true
+            hooksecurefunc(sun, "SetPoint", PlaceSun)
+        end
+        PlaceSun(sun)
     end
 end
 
