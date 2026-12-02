@@ -4835,7 +4835,18 @@ do
         if sid and now > 0 then
             local rn = GetSpellNameSafe(sid)
             local norm = NormalizeSpellKey(rn)
-            if norm then Advisor.lastCastByNorm[norm] = now end
+            if norm then
+                Advisor.lastCastByNorm[norm] = now
+                -- Таблица пополняется на каждый каст и раньше росла вечно:
+                -- за долгую сессию это тысячи ключей, которые никто не чистит.
+                -- Читаются только записи за последние 30 c, остальное — мусор.
+                Advisor._castSeq = (Advisor._castSeq or 0) + 1
+                if Advisor._castSeq % 64 == 0 then
+                    for k, at in pairs(Advisor.lastCastByNorm) do
+                        if now - at > 120 then Advisor.lastCastByNorm[k] = nil end
+                    end
+                end
+            end
         end
     end
 
