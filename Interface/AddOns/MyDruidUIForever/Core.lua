@@ -79,26 +79,6 @@ MDU.MANAGED_ADDONS = {
         extraLabel = "Тест",
     },
     {
-        id = "MyDruidMapForever",
-        title = "My Druid Map Forever",
-        desc = "Квадратная миникарта в стиле MY Forever с веточками, когтями, координатами и зумом.",
-        openSettings = function()
-            if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.ToggleSettings then
-                _G.MyDruidMapForeverAPI.ToggleSettings()
-                return true
-            end
-            return false
-        end,
-        openExtra = function()
-            if _G.SlashCmdList and _G.SlashCmdList["MYDRUIDMAPFOREVER"] then
-                _G.SlashCmdList["MYDRUIDMAPFOREVER"]("lock")
-                return true
-            end
-            return false
-        end,
-        extraLabel = "Закрепить",
-    },
-    {
         id = "MyDruidQuestForever",
         title = "My Druid Quest Forever",
         desc = "Подробный стилизованный трекер списка заданий по зонам с прогрессом целей.",

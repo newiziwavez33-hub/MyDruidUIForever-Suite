@@ -5727,7 +5727,11 @@ local function SetPanelSkin(skinId)
     if not PANEL_SKINS[skinId] then return false end
     local db = InitDB()
     db.skin = skinId
+    db.ufSkin = "auto"
     ApplyPanelSkin()
+    if MDM.ApplyUnitFrameSkin then
+        MDM.ApplyUnitFrameSkin()
+    end
     if _G.MyBuffsForeverAPI and _G.MyBuffsForeverAPI.ApplyThemePreset then
         pcall(_G.MyBuffsForeverAPI.ApplyThemePreset, skinId)
     end
