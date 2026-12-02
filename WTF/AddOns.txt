@@ -24,7 +24,7 @@ EllesmereUIForeverEssentials: disabled
 EllesmereUIFriends: disabled
 EllesmereUIGroupFinder: disabled
 EllesmereUILocales: enabled
-EllesmereUIMinimap: enabled
+EllesmereUIMinimap: disabled
 EllesmereUIMythicTimer: disabled
 EllesmereUINameplates: disabled
 EllesmereUIOptions: enabled

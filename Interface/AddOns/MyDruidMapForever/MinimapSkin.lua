@@ -7,6 +7,7 @@ local coordTimer = 0
 local STOCK_HIDE = {
     "MinimapBorder",
     "MinimapBorderTop",
+    "MinimapBackdrop",
     "MinimapCompassTexture",
     "MinimapNorthTag",
     "MinimapZoomIn",
@@ -16,27 +17,45 @@ local STOCK_HIDE = {
     "TimeManagerClockButton",
     "MinimapZoneTextButton",
     "GameTimeFrame",
+    "EUIMinimapBorder",
+    "EllesmereMinimapBorder",
 }
+
+local function HideObj(obj, hide)
+    if not obj then return end
+    if hide then
+        if obj.SetAlpha then pcall(obj.SetAlpha, obj, 0) end
+        if obj.Hide then pcall(obj.Hide, obj) end
+        if not obj._mdmapHooked and hooksecurefunc and obj.Show then
+            obj._mdmapHooked = true
+            hooksecurefunc(obj, "Show", function(self)
+                if MDMAP.InitDB().hideStockClutter ~= false and MDMAP.InitDB().enabled ~= false and not self._mdmapInHide then
+                    self._mdmapInHide = true
+                    pcall(self.Hide, self)
+                    self._mdmapInHide = nil
+                end
+            end)
+        end
+    else
+        if obj.SetAlpha then pcall(obj.SetAlpha, obj, 1) end
+    end
+end
 
 local function SuppressStockClutter(hide)
     for _, name in ipairs(STOCK_HIDE) do
-        local obj = _G[name]
-        if obj then
-            if hide then
-                if obj.SetAlpha then pcall(obj.SetAlpha, obj, 0) end
-                if obj.Hide then pcall(obj.Hide, obj) end
-                if not obj._mdmapHooked and hooksecurefunc and obj.Show then
-                    obj._mdmapHooked = true
-                    hooksecurefunc(obj, "Show", function(self)
-                        if MDMAP.InitDB().hideStockClutter ~= false and MDMAP.InitDB().enabled ~= false and not self._mdmapInHide then
-                            self._mdmapInHide = true
-                            pcall(self.Hide, self)
-                            self._mdmapInHide = nil
-                        end
-                    end)
-                end
-            else
-                if obj.SetAlpha then pcall(obj.SetAlpha, obj, 1) end
+        HideObj(_G[name], hide)
+    end
+    if _G.MinimapCluster then
+        HideObj(_G.MinimapCluster.BorderTop, hide)
+        HideObj(_G.MinimapCluster.ZoneTextButton, hide)
+        HideObj(_G.MinimapCluster.Tracking, hide)
+    end
+    if hide then
+        if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.DisableAddOn then
+            local ok, loaded = pcall(C_AddOns.IsAddOnLoaded, "EllesmereUIMinimap")
+            if ok and loaded then
+                pcall(C_AddOns.DisableAddOn, "EllesmereUIMinimap")
+                pcall(C_AddOns.SaveAddOns)
             end
         end
     end
