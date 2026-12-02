@@ -269,6 +269,28 @@ local function BuildMapChrome()
     MDMAP.mapFrame = f
 end
 
+local function PositionMailAndIndicators()
+    local mail = _G.MiniMapMailFrame or (_G.MinimapCluster and _G.MinimapCluster.IndicatorFrame and _G.MinimapCluster.IndicatorFrame.MailFrame)
+    if mail and Minimap and mail.ClearAllPoints and mail.SetPoint and not (InCombatLockdown and InCombatLockdown()) then
+        if not mail._mdmapPtHooked and hooksecurefunc then
+            mail._mdmapPtHooked = true
+            hooksecurefunc(mail, "SetPoint", function(self)
+                if self._mdmapSettingPt or (InCombatLockdown and InCombatLockdown()) then return end
+                if MDMAP.InitDB().enabled ~= false then
+                    self._mdmapSettingPt = true
+                    self:ClearAllPoints()
+                    self:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -24)
+                    self._mdmapSettingPt = nil
+                end
+            end)
+        end
+        mail._mdmapSettingPt = true
+        mail:ClearAllPoints()
+        mail:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -24)
+        mail._mdmapSettingPt = nil
+    end
+end
+
 function MDMAP.RefreshMap()
     if not Minimap then return end
     if not mapFrame then BuildMapChrome() end
@@ -327,6 +349,7 @@ function MDMAP.RefreshMap()
     end
 
     UpdateCoordsAndClock()
+    PositionMailAndIndicators()
 end
 
 function MDMAP.InitMinimapSkin()

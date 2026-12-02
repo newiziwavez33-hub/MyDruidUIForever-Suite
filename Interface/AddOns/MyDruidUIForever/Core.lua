@@ -411,6 +411,9 @@ function MDU.SuppressSuiteMinimapButtons()
             end
         end
     end
+    if MDU.CollectMinimapButtons then
+        MDU.CollectMinimapButtons()
+    end
 end
 
 function MDU.ToggleSuiteMinimapButtons()
