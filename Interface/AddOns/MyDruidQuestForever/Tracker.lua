@@ -187,7 +187,9 @@ local function CreateTrackerWindow()
         self:StopMovingOrSizing()
         local p, _, rp, x, y = self:GetPoint()
         if type(p) == "string" and type(rp) == "string" then
-            MDQ.InitDB().point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+            local d = MDQ.InitDB()
+            d.point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+            d._userMoved = true
         end
     end)
 
@@ -211,7 +213,9 @@ local function CreateTrackerWindow()
         f:StopMovingOrSizing()
         local p, _, rp, x, y = f:GetPoint()
         if type(p) == "string" and type(rp) == "string" then
-            MDQ.InitDB().point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+            local d = MDQ.InitDB()
+            d.point = { p, "UIParent", rp, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
+            d._userMoved = true
         end
     end)
     f.hdr = hdr
