@@ -460,6 +460,11 @@ function MDU.SuppressSuiteMinimapButtons()
             if shouldHide then
                 if not btn._mduMinimapHooked and hooksecurefunc and btn.Show then
                     btn._mduMinimapHooked = true
+                    -- Отключаем у кнопки собственный OnDragStart, иначе невидимая
+                    -- кнопка продолжает «ездить» по миникарте и ловить клики.
+                    if btn.SetScript then pcall(btn.SetScript, btn, "OnDragStart", nil) end
+                    if btn.SetMouseEnabled then pcall(btn.SetMouseEnabled, btn, false) end
+                    if btn.EnableMouse then pcall(btn.EnableMouse, btn, false) end
                     hooksecurefunc(btn, "Show", function(self)
                         local d = MDU.InitDB()
                         if d.hideSuiteMinimapBtns ~= false and not self._mduInHide then
@@ -474,6 +479,7 @@ function MDU.SuppressSuiteMinimapButtons()
                 if btn.Hide then pcall(btn.Hide, btn) end
             else
                 if btn.SetAlpha then pcall(btn.SetAlpha, btn, 1) end
+                if btn.EnableMouse then pcall(btn.EnableMouse, btn, true) end
                 if btn.Show then pcall(btn.Show, btn) end
             end
         end

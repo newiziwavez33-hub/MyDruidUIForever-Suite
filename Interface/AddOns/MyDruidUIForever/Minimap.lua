@@ -183,8 +183,23 @@ function MDU.CollectMinimapButtons()
 
     ScanParent(Minimap)
     ScanParent(_G.MinimapBackdrop)
-    for k, v in pairs(_G) do
-        if type(k) == "string" and k:find("^LibDBIcon10_") and type(v) == "table" and not seen[v] then
+    -- Полный обход _G дорогой (десятки тысяч ключей). Кнопки LibDBIcon создаются
+    -- при загрузке аддонов, поэтому кэшируем результат и пересканируем не чаще
+    -- раза в 10 секунд — заодно это ловит поздно загруженные аддоны.
+    local now = (GetTime and GetTime()) or 0
+    local cache = MDU._libDBCache
+    if not cache or (now - (cache.at or 0)) > 10 then
+        cache = { at = now, names = {} }
+        for k, v in pairs(_G) do
+            if type(k) == "string" and k:find("^LibDBIcon10_", 1, false) and type(v) == "table" then
+                cache.names[#cache.names + 1] = k
+            end
+        end
+        MDU._libDBCache = cache
+    end
+    for _, k in ipairs(cache.names) do
+        local v = _G[k]
+        if type(v) == "table" and not seen[v] then
             seen[v] = true
             table.insert(candidates, v)
         end
