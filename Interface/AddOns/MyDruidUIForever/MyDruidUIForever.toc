@@ -4,7 +4,7 @@
 ## Author: Antigravity
 ## Version: 1.0.0
 ## IconTexture: Interface\AddOns\MyDruidUIForever\Media\UI\mdu_icon.tga
-## OptionalDeps: MyDruidMacroForever, MyBuffsForever, MyDeathNoteForever, MyDruidQuestForever, MyDruidBattleTextForever, MyDruidMapForever, lookHerbal
+## OptionalDeps: MyDruidMacroForever, MyBuffsForever, MyDeathNoteForever, MyDruidQuestForever, MyDruidBattleTextForever, MyDruidMapForever, MyDruidChatForever, lookHerbal
 ## SavedVariables: MyDruidUIForeverDB
 
 Theme.lua

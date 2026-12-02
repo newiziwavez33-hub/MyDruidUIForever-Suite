@@ -4,6 +4,7 @@
 ## Author: Antigravity
 ## Version: 1.0.0
 ## IconTexture: Interface\Icons\INV_Misc_Map02
+## OptionalDeps: MyDruidUIForever
 ## SavedVariables: MyDruidMapForeverDB
 
 Theme.lua

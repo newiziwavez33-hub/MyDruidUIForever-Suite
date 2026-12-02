@@ -193,6 +193,34 @@ MDU.MANAGED_ADDONS = {
         panelLabel = "Карта",
     },
     {
+        id = "MyDruidChatForever",
+        title = "My Druid Chat Forever",
+        desc = "Стильный чат с веточками и когтями друида, копированием, ссылками и короткими каналами.",
+        openSettings = function()
+            if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.ToggleSettings then
+                _G.MyDruidChatForeverAPI.ToggleSettings()
+                return true
+            end
+            return false
+        end,
+        openExtra = function()
+            if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.OpenCopy then
+                _G.MyDruidChatForeverAPI.OpenCopy()
+                return true
+            end
+            return false
+        end,
+        extraLabel = "Копир.",
+        openPanel = function()
+            if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.Refresh then
+                _G.MyDruidChatForeverAPI.Refresh()
+                return true
+            end
+            return false
+        end,
+        panelLabel = "Обновить",
+    },
+    {
         id = "lookHerbal",
         title = "LookHerbal",
         desc = "Вспомогательный трекер сбора трав и маршрутов (если установлен в сборке).",
@@ -353,6 +381,9 @@ function MDU.ApplySuiteTheme(themeId)
     end
     if _G.MyDruidMapForeverAPI and _G.MyDruidMapForeverAPI.ApplyThemePreset then
         pcall(_G.MyDruidMapForeverAPI.ApplyThemePreset, themeId)
+    end
+    if _G.MyDruidChatForeverAPI and _G.MyDruidChatForeverAPI.ApplyThemePreset then
+        pcall(_G.MyDruidChatForeverAPI.ApplyThemePreset, themeId)
     end
     MDU.PrintMsg("Единая тема сборки обновлена.")
     if MDU.RefreshUI then MDU.RefreshUI() end

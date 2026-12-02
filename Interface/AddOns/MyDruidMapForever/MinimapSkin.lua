@@ -289,16 +289,18 @@ local function PositionMailAndIndicators()
         mail._mdmapSettingPt = nil
     end
 
-    local sun = _G.GameTimeFrame
+    local sun = _G.GameTimeFrame or (_G.MinimapCluster and _G.MinimapCluster.GameTimeFrame)
     if sun and sun.ClearAllPoints and sun.SetPoint and not (InCombatLockdown and InCombatLockdown()) then
         local function PlaceSun(self)
             if self._mdmapSettingPt or (InCombatLockdown and InCombatLockdown()) then return end
             if MDMAP.InitDB().enabled ~= false then
                 self._mdmapSettingPt = true
-                self:ClearAllPoints()
                 if _G.MyDruidUIForeverMinimapBtn then
+                    if self.SetParent then pcall(self.SetParent, self, _G.MyDruidUIForeverMinimapBtn) end
+                    self:ClearAllPoints()
                     self:SetPoint("BOTTOM", _G.MyDruidUIForeverMinimapBtn, "TOP", 0, 6)
                 elseif Minimap then
+                    self:ClearAllPoints()
                     self:SetPoint("TOPRIGHT", Minimap, "TOPRIGHT", -4, -24)
                 end
                 if self.SetSize then pcall(self.SetSize, self, 26, 26) end

@@ -12,7 +12,6 @@ BugSack: enabled
 BulkSplash: enabled
 Copperline: enabled
 EllesmereUI: enabled
-EllesmereUIChat: enabled
 EllesmereUICooldownManager: disabled
 EllesmereUIDamageMeters: disabled
 EllesmereUIForeverEssentials: disabled
@@ -27,7 +26,6 @@ EllesmereUIRaidFrames: disabled
 FontMagic: enabled
 ForeverDungeonJournal: enabled
 ForeverFriendlyNames: enabled
-ForeverLootRoll: enabled
 ForeverQuestMark: enabled
 GearQuestForever: enabled
 GearQuestForever_DRUID: enabled
@@ -82,3 +80,4 @@ MyDruidUIForever: enabled
 MyDruidQuestForever: enabled
 MyDruidBattleTextForever: enabled
 MyDruidMapForever: enabled
+MyDruidChatForever: enabled

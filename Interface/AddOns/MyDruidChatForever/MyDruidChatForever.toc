@@ -1,0 +1,12 @@
+## Interface: 16001, 11508, 11509
+## Title: My Druid Chat Forever
+## Notes: Стильный чат в стиле MY Forever с веточками и когтями друида, адаптивным шрифтом, копированием, ссылками и короткими каналами (/mdc).
+## Author: Antigravity
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Letter_15
+## SavedVariables: MyDruidChatForeverDB
+
+Theme.lua
+Core.lua
+ChatSkin.lua
+Settings.lua
