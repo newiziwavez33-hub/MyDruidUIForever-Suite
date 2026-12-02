@@ -172,12 +172,29 @@ local function SpawnText(isIncoming, msg, color, isCrit, iconTex)
         node.text:SetPoint(isIncoming and "RIGHT" or "LEFT", node, isIncoming and "RIGHT" or "LEFT", 0, 0)
     end
 
-    -- Stagger slightly so consecutive hits never overlap
+    -- Adaptive node size based on actual rendered text & icon dimensions
+    local textW = (node.text.GetStringWidth and node.text:GetStringWidth()) or (#tostring(msg or "") * sz * 0.55)
+    local textH = (node.text.GetStringHeight and node.text:GetStringHeight()) or sz
+    local icoW = (db.showIcons ~= false and iconTex) and (math.max(14, math.floor(sz * 0.95)) + 6) or 0
+    local nodeW = math.max(180, math.ceil(textW + icoW + 14))
+    local nodeH = math.max(24, math.ceil(textH + 6))
+    node:SetSize(nodeW, nodeH)
+
+    -- Anti-overlap: push existing active nodes in the same lane upward if too close
+    local startY = -70
+    local minGap = nodeH + 4
+    for _, existing in ipairs(activeNodes) do
+        if existing._lane == lane and existing._y < (startY + minGap) then
+            existing._y = existing._y + minGap
+        end
+    end
+
+    -- Subtle horizontal stagger for rapid multi-hits
     lane._stagger = ((lane._stagger or 0) + 1) % 3
-    local xOff = (lane._stagger - 1) * (isIncoming and -12 or 12)
+    local xOff = (lane._stagger - 1) * (isIncoming and -10 or 10)
     node._lane = lane
     node._xOff = xOff
-    node._y = -70
+    node._y = startY
     node._age = 0
     node._duration = db.duration or 1.65
     node._speed = 74 * (db.scrollSpeed or 1.0)

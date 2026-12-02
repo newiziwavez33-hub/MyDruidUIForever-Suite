@@ -184,11 +184,17 @@ function MDU.IsAddOnEnabledSafe(name)
     local charName = UnitName and UnitName("player") or nil
     if C_AddOns and C_AddOns.GetAddOnEnableState then
         local ok, state = pcall(C_AddOns.GetAddOnEnableState, name, charName)
+        if not ok or type(state) ~= "number" then
+            ok, state = pcall(C_AddOns.GetAddOnEnableState, name)
+        end
         if ok and type(state) == "number" then
             return state > 0
         end
     elseif GetAddOnEnableState then
         local ok, state = pcall(GetAddOnEnableState, charName, name)
+        if not ok or type(state) ~= "number" then
+            ok, state = pcall(GetAddOnEnableState, nil, name)
+        end
         if ok and type(state) == "number" then
             return state > 0
         end
@@ -202,19 +208,36 @@ function MDU.SetAddOnEnabledSafe(name, enabled)
     if enabled then
         if C_AddOns and C_AddOns.EnableAddOn then
             ok = pcall(C_AddOns.EnableAddOn, name, charName)
-            if not ok then ok = pcall(C_AddOns.EnableAddOn, name) end
+            if not ok or not MDU.IsAddOnEnabledSafe(name) then
+                local ok2 = pcall(C_AddOns.EnableAddOn, name)
+                ok = ok or ok2
+            end
         elseif EnableAddOn then
             ok = pcall(EnableAddOn, name, charName)
-            if not ok then ok = pcall(EnableAddOn, name) end
+            if not ok or not MDU.IsAddOnEnabledSafe(name) then
+                local ok2 = pcall(EnableAddOn, name)
+                ok = ok or ok2
+            end
         end
     else
         if C_AddOns and C_AddOns.DisableAddOn then
             ok = pcall(C_AddOns.DisableAddOn, name, charName)
-            if not ok then ok = pcall(C_AddOns.DisableAddOn, name) end
+            if not ok or MDU.IsAddOnEnabledSafe(name) then
+                local ok2 = pcall(C_AddOns.DisableAddOn, name)
+                ok = ok or ok2
+            end
         elseif DisableAddOn then
             ok = pcall(DisableAddOn, name, charName)
-            if not ok then ok = pcall(DisableAddOn, name) end
+            if not ok or MDU.IsAddOnEnabledSafe(name) then
+                local ok2 = pcall(DisableAddOn, name)
+                ok = ok or ok2
+            end
         end
+    end
+    if C_AddOns and C_AddOns.SaveAddOns then
+        pcall(C_AddOns.SaveAddOns)
+    elseif SaveAddOns then
+        pcall(SaveAddOns)
     end
     if ok then
         MDU.needsReload = true
